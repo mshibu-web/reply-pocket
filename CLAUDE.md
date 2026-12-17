@@ -8,7 +8,7 @@ Reply Pocket：定型文・返信文を登録し、全文・部分・組み合�
 
 設計は `docs/design.md`、作業の順番と進み具合は `TASKS.md`、開発の記録は `docs/devlog.md`。
 
-現状は接続確認の準備まで（`TASKS.md` のG0〜G6）。すべて合格するまで機能実装に進まない。実装が進んだらこの記述を更新する。
+現状は、接続・認証・データ分離の確認（`TASKS.md` のG0〜G6）まで完了。ホームは仮の画面で、定型文とカテゴリーの画面は未実装。実装が進んだらこの記述を更新する。
 
 ## コマンド
 
@@ -22,6 +22,9 @@ npm run lint     # ESLint
 npx eslint src/app/page.tsx              # 1ファイルだけLint
 npm run typecheck                        # ルート型の生成＋型チェック
 npm test                                 # 単体テスト（Vitest）。1ファイルだけ：npx vitest run <パス>
+npm run test:rls                         # クラウドのDBでデータ分離を確認（テスト用ユーザーA・Bを使用）
+npm run build && npm run test:e2e        # E2E（Playwright、本番ビルド）。絞り込み：npm run test:e2e -- -g "<名前>"
+npm run -s db:types > src/types/database.types.ts   # DBの型を生成
 npm run check:connection                 # 環境変数・DNS・HTTPSの確認（値は表示しない）
 ```
 
@@ -42,6 +45,14 @@ npm run check:connection                 # 環境変数・DNS・HTTPSの確認�
 - `middleware.ts` は非推奨で、`src/proxy.ts` に置き換わっている。
 - Tailwind CSS v4は、PostCSSではなく `next.config.ts` の `@tailwindcss/turbopack` ローダーで動く。`tailwind.config` はなく、テーマは `src/app/globals.css` の `@theme` で定義する。
 - `AGENTS.md` の自動生成は `next.config.ts` で意図的に無効化している。
+
+## 認証とDB
+
+- `src/proxy.ts` は入口の案内だけ。各ページと各Server Actionの先頭で `requireUser()`（`src/features/auth/queries.ts`）を必ず呼ぶ。
+- DBへは `createSessionClient()`（`src/lib/supabase/session-client.ts`）だけで接続する。secret keyは使わない。`user_id` はDBが自動で入れるため、送らない（列の権限で拒否される）。
+- ログイン・ログアウトの後は、`window.location.replace` でページ全体を読み直す。前の利用者の画面が裏に残るのを防ぐため、`redirect()` やルーターでの移動に変えない。
+- 新しいテーブルや列には、RLSに加えて `authenticated` へのGRANTを明示する。ないと権限エラー（42501）になる。
+- マイグレーションは `npx supabase db push --remote --dry-run` で接続先が `reply-pocket` であることを確かめ、承認を得てから適用する。
 
 ## 設計上の制約
 

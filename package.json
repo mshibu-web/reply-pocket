@@ -9,7 +9,10 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "check:connection": "node --env-file-if-exists=.env.local scripts/check-connection.mjs"
+    "check:connection": "node --env-file-if-exists=.env.local scripts/check-connection.mjs",
+    "test:rls": "node scripts/test-rls.mjs",
+    "db:types": "supabase gen types --remote --lang=typescript --schema public",
+    "test:e2e": "node scripts/test-e2e.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -20,6 +23,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24.19.5",
     "@types/react": "^19",
