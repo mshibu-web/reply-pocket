@@ -5,7 +5,14 @@ import { autoBreaks, joinBlocks, splitBlocks } from "./blocks";
 import { moveItem } from "./order";
 import { STARTERS } from "./starter-templates";
 import { arrangeTemplates } from "./template-view";
-import { applyVariables, extractVariables } from "./variables";
+import {
+  applyVariables,
+  COMMON_VARIABLES,
+  extractVariables,
+  fillVariables,
+  honorificAfter,
+  sampleValues,
+} from "./variables";
 
 describe("手動の区切り", () => {
   const body = "一\n二\n\n三😊\n四\n";
@@ -52,6 +59,42 @@ describe("変数", () => {
     ]);
     expect(applyVariables("{a}", values)).toBe("$& $1 {b}");
     expect(applyVariables("{constructor}{ }", new Map())).toBe("{ }");
+  });
+});
+
+describe("差し替えの案内", () => {
+  test("名前のボタンだけが、敬称つきで本文に入る", () => {
+    expect(COMMON_VARIABLES.map((item) => item.insert)).toEqual([
+      "{名前}様",
+      "{金額}",
+      "{日付}",
+      "{商品名}",
+    ]);
+  });
+  test("見本の値で完成イメージを作り、見本のない項目は〇〇にする", () => {
+    const body = "{名前}様\n{住所}へ{金額}円";
+    expect(applyVariables(body, sampleValues(extractVariables(body)))).toBe(
+      "山田様\n〇〇へ1,500円",
+    );
+  });
+  test("差し替えた部分だけに印を付ける", () => {
+    expect(fillVariables("{名前}様😊{金額}", new Map([["名前", "山田"]]))).toEqual(
+      [
+        { text: "山田", variable: "名前" },
+        { text: "様😊", variable: null },
+      ],
+    );
+  });
+  test("すぐ後ろの敬称を見つける", () => {
+    expect(honorificAfter("{名前}様\n", "名前")).toBe("様");
+    expect(honorificAfter("｛ 名前 ｝ちゃんへ", "名前")).toBe("ちゃん");
+    expect(honorificAfter("{名前}\n様", "名前")).toBeNull();
+    expect(honorificAfter("{お客}様子", "お客")).toBeNull();
+    expect(honorificAfter("{金額}円", "金額")).toBeNull();
+  });
+  test("敬称のない箇所が混ざるときは、敬称なしとして扱う", () => {
+    expect(honorificAfter("{名前}様、{名前}", "名前")).toBeNull();
+    expect(honorificAfter("{名前}様、{名前}さん", "名前")).toBe("様");
   });
 });
 

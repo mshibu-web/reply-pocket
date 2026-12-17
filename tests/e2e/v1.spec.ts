@@ -28,6 +28,9 @@ async function create(page: Page, title: string, body: string) {
 }
 const open = (page: Page, title: string) =>
   page.getByRole("heading", { name: title, exact: true }).click();
+const TOGGLE = "名前や金額を差し替えて使う";
+const region = (page: Page, name: string) =>
+  page.getByRole("region", { name }).filter({ visible: true });
 const cards = (page: Page) =>
   page.getByRole("listitem").getByRole("heading", { name: run });
 
@@ -79,14 +82,17 @@ test("変数の入力と、変数を反映したコピー", async ({ page }) => 
 
   await open(page, title);
   await page.getByRole("link", { name: "編集" }).click();
-  await field(page, "変数を使う").check();
-  await expect(page.getByText("使用中の変数：名前、金額")).toBeVisible();
+  await field(page, TOGGLE).check();
   await page.getByRole("button", { name: "保存する" }).click();
 
   // 入力がリアルタイムで反映され、未入力の項目は知らせる
   await expect(field(page, "名前")).toBeVisible();
   await field(page, "名前").fill("山田様");
-  await expect(page.getByText(/未入力の項目（金額）/)).toBeVisible();
+  await expect(
+    page.getByText("未入力：金額（空欄のままコピーされます）"),
+  ).toBeVisible();
+  // 以前の定型文には敬称を足さず、一緒に入力するよう案内する
+  await expect(page.getByText(/敬称も一緒に入力/)).toBeVisible();
   await expect(page.getByRole("button", { name: /山田様/ })).toBeVisible();
   await page.getByRole("button", { name: "全文コピー", exact: true }).click();
   await expect
@@ -102,6 +108,77 @@ test("変数の入力と、変数を反映したコピー", async ({ page }) => 
     .getByRole("link", { name: `「${title}」に入力してコピー` })
     .click();
   await expect(field(page, "名前")).toHaveValue("");
+});
+
+test("差し替え項目の追加・完成イメージ・敬称の案内", async ({ page }) => {
+  const title = `${run} 差し替え`;
+  await page.goto("/templates/new");
+  await field(page, "タイトル").fill(title);
+  const body = field(page, "本文");
+  await body.fill("お世話になります。\n代金は円です。");
+  const addName = page.getByRole("button", { name: "名前を本文に入れる" });
+  const sample = region(page, "完成イメージ");
+
+  // OFFのときは、ボタンもプレビューも出さない
+  await expect(addName).toHaveCount(0);
+  await field(page, TOGGLE).check();
+  await expect(addName).toBeVisible();
+  await expect(sample).toHaveCount(0);
+
+  // カーソルの位置に入り、続けて文字を打てる
+  await body.evaluate((el: HTMLTextAreaElement) => {
+    el.focus();
+    el.setSelectionRange(0, 0);
+  });
+  await addName.click();
+  await expect(body).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(body).toHaveValue("{名前}様\nお世話になります。\n代金は円です。");
+  await body.evaluate((el: HTMLTextAreaElement) => {
+    const at = el.value.indexOf("円");
+    el.setSelectionRange(at, at);
+  });
+  await page.getByRole("button", { name: "金額を本文に入れる" }).click();
+  await expect(sample).toContainText("山田様");
+  await expect(sample).toContainText("代金は1,500円です。");
+
+  await field(page, TOGGLE).uncheck();
+  await expect(sample).toHaveCount(0);
+  await field(page, TOGGLE).check();
+  await page.getByRole("button", { name: "保存する" }).click();
+  await expect(page).toHaveURL("/");
+  await open(page, title);
+
+  const preview = region(page, "コピーされる文章");
+  await expect(page.getByText(/「様」だけが残ります/)).toBeVisible();
+  await expect(page.getByText(/名前だけで大丈夫です/)).toBeVisible();
+  await field(page, "名前").fill("佐藤様");
+  await expect(page.getByText(/「様」が重なっています/)).toBeVisible();
+  await field(page, "名前").fill("佐藤");
+  await field(page, "金額").fill("800");
+  await expect(preview).toContainText("佐藤様");
+  await expect(preview).toContainText("代金は800円です。");
+  await page.getByRole("button", { name: "全文コピー", exact: true }).click();
+  await expect
+    .poll(() => clipboard(page))
+    .toBe("佐藤様\nお世話になります。\n代金は800円です。");
+
+  // 敬称は本文の一部なので変えられ、編集画面をまだ触っていなければ末尾に入る
+  await page.getByRole("link", { name: "編集" }).click();
+  await page.getByRole("button", { name: "日付を本文に入れる" }).click();
+  await expect(body).toHaveValue(/です。\{日付\}$/);
+  await body.fill("{名前}さん、こんにちは");
+  await page.getByRole("button", { name: "保存する" }).click();
+  await expect(page.getByText(/本文に「さん」が入っているので/)).toBeVisible();
+
+  // OFFにすると、使用時の入力欄とプレビューも出ない
+  await page.getByRole("link", { name: "編集" }).click();
+  await field(page, TOGGLE).uncheck();
+  await page.getByRole("button", { name: "保存する" }).click();
+  await expect(page).not.toHaveURL(/\/edit$/);
+  await expect(page.getByRole("heading", { name: title })).toBeVisible();
+  await expect(field(page, "名前")).toHaveCount(0);
+  await expect(preview).toHaveCount(0);
 });
 
 test("区切りの手動調整と、本文を変えたときの自動への復帰", async ({ page }) => {

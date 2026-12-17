@@ -2,21 +2,18 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
-import {
-  buttonStyles,
-  cardStyles,
-  inputStyles,
-  tagStyles,
-} from "@/components/ui/styles";
+import { buttonStyles, cardStyles, tagStyles } from "@/components/ui/styles";
 import { useToast } from "@/components/ui/toast";
 import { joinBlocks, splitBlocks } from "@/domain/blocks";
 import { applyVariables, extractVariables } from "@/domain/variables";
 import { deleteTemplate, duplicateTemplate } from "./actions";
 import { FavoriteButton } from "./favorite-button";
+import { FilledPreview, FilledText } from "./filled-text";
 import type { Template } from "./queries";
 import { useCopyTemplate } from "./use-copy-template";
+import { VariableInputs } from "./variable-inputs";
 
 type Props = { template: Template; categoryName: string | null };
 
@@ -26,13 +23,11 @@ export function TemplateDetail({ template, categoryName }: Props) {
   const [deleting, setDeleting] = useState(false);
   const [values, setValues] = useState<ReadonlyMap<string, string>>(new Map());
   const [duplicating, startDuplicate] = useTransition();
-  const fieldId = useId();
   const copyTemplate = useCopyTemplate();
   const toast = useToast();
   const router = useRouter();
   const blocks = splitBlocks(body, template.blockBreaks);
   const variables = template.variablesEnabled ? extractVariables(body) : [];
-  const missing = variables.filter((name) => !values.get(name));
 
   // 変数がないときは、{ } を含む文章も原文のまま扱う。
   const fill = (text: string) =>
@@ -69,35 +64,19 @@ export function TemplateDetail({ template, categoryName }: Props) {
         </div>
         <p className={`${tagStyles} mt-2`}>{categoryName ?? "未分類"}</p>
         {variables.length > 0 && (
-          <section
-            aria-label="変数の入力"
-            className="mt-4 grid gap-3 sm:grid-cols-2"
-          >
-            {variables.map((name, index) => (
-              <div key={name} className="flex flex-col gap-1">
-                <label
-                  htmlFor={`${fieldId}-${index}`}
-                  className="text-sm font-medium break-words"
-                >
-                  {name}
-                </label>
-                <input
-                  id={`${fieldId}-${index}`}
-                  value={values.get(name) ?? ""}
-                  onChange={(event) =>
-                    setValues(new Map(values).set(name, event.target.value))
-                  }
-                  autoComplete="off"
-                  className={inputStyles}
-                />
-              </div>
-            ))}
-            <p role="status" className="text-ink-sub text-sm sm:col-span-2">
-              {missing.length > 0
-                ? `未入力の項目（${missing.join("、")}）は、空欄のままコピーされます。下の文章で確認できます。`
-                : "すべて入力しました。下の文章で確認できます。"}
-            </p>
-          </section>
+          <div className="mt-4 flex flex-col gap-3">
+            <VariableInputs
+              body={body}
+              names={variables}
+              values={values}
+              onChange={setValues}
+            />
+            <FilledPreview
+              label="コピーされる文章"
+              text={body}
+              values={values}
+            />
+          </div>
         )}
         <button
           type="button"
@@ -142,10 +121,12 @@ export function TemplateDetail({ template, categoryName }: Props) {
                     {active && "✓"}
                   </span>
                   <span className="min-w-0 break-words whitespace-pre-wrap">
-                    {fill(block.text).trim() ? (
-                      fill(block.text)
-                    ) : (
+                    {!fill(block.text).trim() ? (
                       <span className="text-ink-sub text-sm">（空欄）</span>
+                    ) : variables.length > 0 ? (
+                      <FilledText text={block.text} values={values} />
+                    ) : (
+                      block.text
                     )}
                   </span>
                 </button>

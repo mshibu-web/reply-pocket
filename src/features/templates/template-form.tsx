@@ -14,15 +14,13 @@ import { buttonStyles, cardStyles, inputStyles } from "@/components/ui/styles";
 import { useToast } from "@/components/ui/toast";
 import type { Category } from "@/domain/categories";
 import { countCharacters } from "@/domain/text";
-import { extractVariables } from "@/domain/variables";
 import { CategoryOptions } from "@/features/categories/category-options";
 import { SAVE_FAILED } from "@/lib/action-result";
 import { saveTemplate } from "./actions";
 import { BlockEditor } from "./block-editor";
 import type { Template } from "./queries";
 import { BODY_MAX } from "./schema";
-
-const VARIABLE_EXAMPLES = ["名前", "金額", "日付", "商品名"];
+import { VariableSettings } from "./variable-settings";
 
 type Props = { template?: Template; categories: Category[] };
 type Errors = Partial<Record<"title" | "body" | "categoryId" | "form", string>>;
@@ -37,14 +35,13 @@ export function TemplateForm({ template, categories }: Props) {
   const [blockBreaks, setBlockBreaks] = useState(template?.blockBreaks ?? null);
   const [breaksReset, setBreaksReset] = useState(false);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const bodyTouched = useRef(false);
   const [errors, setErrors] = useState<Errors>({});
   const [pending, startTransition] = useTransition();
   const router = useRouter();
   const toast = useToast();
   const id = useId();
   const returnTo = template ? (`/templates/${template.id}` as const) : "/";
-
-  const variables = extractVariables(body);
 
   function changeBody(next: string) {
     setBody(next);
@@ -55,15 +52,15 @@ export function TemplateForm({ template, categories }: Props) {
     }
   }
 
-  function insertVariable(name: string) {
-    const textarea = bodyRef.current;
+  function insertAtCursor(inserted: string) {
+    // 本文をまだ触っていないときは、カーソルの位置がブラウザで異なるため、末尾に入れる。
+    const textarea = bodyTouched.current ? bodyRef.current : null;
     const start = textarea?.selectionStart ?? body.length;
     const end = textarea?.selectionEnd ?? body.length;
-    const inserted = `{${name}}`;
     changeBody(body.slice(0, start) + inserted + body.slice(end));
     requestAnimationFrame(() => {
-      textarea?.focus();
-      textarea?.setSelectionRange(
+      bodyRef.current?.focus();
+      bodyRef.current?.setSelectionRange(
         start + inserted.length,
         start + inserted.length,
       );
@@ -160,6 +157,9 @@ export function TemplateForm({ template, categories }: Props) {
         <textarea
           id={`${id}-body`}
           ref={bodyRef}
+          onFocus={() => {
+            bodyTouched.current = true;
+          }}
           value={body}
           onChange={(event) => changeBody(event.target.value)}
           rows={12}
@@ -168,42 +168,12 @@ export function TemplateForm({ template, categories }: Props) {
           className={`${inputStyles} leading-relaxed`}
         />
       </Field>
-      <div>
-        <label className="flex min-h-11 items-center gap-3 font-medium">
-          <input
-            type="checkbox"
-            checked={variablesEnabled}
-            onChange={(event) => setVariablesEnabled(event.target.checked)}
-            className="accent-ink-sub size-5 shrink-0"
-          />
-          変数を使う
-        </label>
-        {variablesEnabled && (
-          <div className="text-ink-sub mt-1 text-sm">
-            <p>
-              本文に{"{名前}"}
-              のように書くと、コピーの前に入力できます。「様」などの敬称は、入力するときに付けてください。
-            </p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {VARIABLE_EXAMPLES.map((name) => (
-                <button
-                  key={name}
-                  type="button"
-                  onClick={() => insertVariable(name)}
-                  className="border-line bg-card min-h-11 rounded-xl border px-3"
-                >
-                  ＋{`{${name}}`}
-                </button>
-              ))}
-            </div>
-            <p role="status" className="mt-2">
-              {variables.length > 0
-                ? `使用中の変数：${variables.join("、")}`
-                : "本文に変数がまだありません。"}
-            </p>
-          </div>
-        )}
-      </div>
+      <VariableSettings
+        body={body}
+        enabled={variablesEnabled}
+        onEnabledChange={setVariablesEnabled}
+        onInsert={insertAtCursor}
+      />
       {body.trim() !== "" && (
         <details>
           <summary className="min-h-11 cursor-pointer py-2.5 font-medium">
