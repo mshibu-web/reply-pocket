@@ -48,9 +48,9 @@ describe("組み合わせ", () => {
 
 describe("カテゴリーと検索", () => {
   const categories: Category[] = [
-    { id: "p", parentId: null, name: "メルカリ" },
-    { id: "c", parentId: "p", name: "購入時" },
-    { id: "q", parentId: null, name: "ビジネス" },
+    { id: "p", parentId: null, name: "メルカリ", sortOrder: 1 },
+    { id: "c", parentId: "p", name: "購入時", sortOrder: 1 },
+    { id: "q", parentId: null, name: "ビジネス", sortOrder: 2 },
   ];
   const templates = [
     { title: "お礼", body: "ご購入ありがとうございます", categoryId: "c" },

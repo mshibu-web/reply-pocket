@@ -1,4 +1,9 @@
-export type Category = { id: string; parentId: string | null; name: string };
+export type Category = {
+  id: string;
+  parentId: string | null;
+  name: string;
+  sortOrder: number;
+};
 export type CategoryNode = Category & { children: Category[] };
 
 /** 2階層の一覧にする。並び順は受け取った順のまま。 */

@@ -11,6 +11,8 @@ export function toAuthErrorMessage(code: string | undefined): string {
       return "このメールアドレスは使えません。別のメールアドレスを入力してください。";
     case "weak_password":
       return "パスワードが推測されやすいため使えません。別のパスワードを入力してください。";
+    case "same_password":
+      return "現在と違うパスワードを入力してください。";
     case "signup_disabled":
       return "現在、新規登録を受け付けていません。";
     case "over_request_rate_limit":

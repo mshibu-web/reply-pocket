@@ -1,36 +1,61 @@
 /** 本文の中の位置で表したブロック。原文を変えずに、部分コピーに使う。 */
 export type Block = { start: number; end: number; text: string };
 
-/** 空行（空白だけの行を含む）で本文を分ける。 */
-export function splitBlocks(body: string): Block[] {
+const isBlank = (line: string) => line.trim() === "";
+
+/**
+ * 空行（空白だけの行を含む）で区切ったときの、新しいブロックが始まる行の番号。
+ * 最初のブロックの行は含まない。
+ */
+export function autoBreaks(body: string): number[] {
+  const lines = body.split("\n");
+  const breaks: number[] = [];
+  let started = false;
+  lines.forEach((line, index) => {
+    if (isBlank(line)) return;
+    if (started && isBlank(lines[index - 1])) breaks.push(index);
+    started = true;
+  });
+  return breaks;
+}
+
+/**
+ * 本文をブロックに分ける。breaksは手動で決めた区切り（行の番号）で、nullなら空行で分ける。
+ * 各ブロックの前後の空行は含めず、空行だけのブロックは作らない。
+ */
+export function splitBlocks(
+  body: string,
+  breaks: number[] | null = null,
+): Block[] {
+  const starts = new Set(breaks ?? autoBreaks(body));
   const blocks: Block[] = [];
   let position = 0;
-  let start: number | null = null;
-  let end = 0;
+  let current: { start: number; end: number } | null = null;
 
   const close = () => {
-    if (start !== null) {
-      blocks.push({ start, end, text: body.slice(start, end) });
+    if (current) {
+      blocks.push({ ...current, text: body.slice(current.start, current.end) });
     }
-    start = null;
+    current = null;
   };
 
-  for (const line of body.split("\n")) {
-    if (line.trim() === "") {
-      close();
-    } else {
-      start ??= position;
-      end = position + line.length;
+  body.split("\n").forEach((line, index) => {
+    if (starts.has(index)) close();
+    if (!isBlank(line)) {
+      current = {
+        start: current?.start ?? position,
+        end: position + line.length,
+      };
     }
     position += line.length + 1;
-  }
+  });
   close();
   return blocks;
 }
 
 /**
  * 選んだブロックを、選んだ順ではなく元の順序で結合する。
- * 隣り合うブロックの間は原文の空行をそのまま使い、離れたブロックの間は空行1つにする。
+ * 隣り合うブロックの間は原文の改行をそのまま使い、離れたブロックの間は空行1つにする。
  */
 export function joinBlocks(
   body: string,

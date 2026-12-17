@@ -2,14 +2,21 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { useCopy } from "@/components/ui/copy-provider";
+import { useId, useState, useTransition } from "react";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
-import { buttonStyles, cardStyles, tagStyles } from "@/components/ui/styles";
+import {
+  buttonStyles,
+  cardStyles,
+  inputStyles,
+  tagStyles,
+} from "@/components/ui/styles";
 import { useToast } from "@/components/ui/toast";
 import { joinBlocks, splitBlocks } from "@/domain/blocks";
-import { deleteTemplate } from "./actions";
+import { applyVariables, extractVariables } from "@/domain/variables";
+import { deleteTemplate, duplicateTemplate } from "./actions";
+import { FavoriteButton } from "./favorite-button";
 import type { Template } from "./queries";
+import { useCopyTemplate } from "./use-copy-template";
 
 type Props = { template: Template; categoryName: string | null };
 
@@ -17,10 +24,33 @@ export function TemplateDetail({ template, categoryName }: Props) {
   const { id, title, body } = template;
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
   const [deleting, setDeleting] = useState(false);
-  const copy = useCopy();
+  const [values, setValues] = useState<ReadonlyMap<string, string>>(new Map());
+  const [duplicating, startDuplicate] = useTransition();
+  const fieldId = useId();
+  const copyTemplate = useCopyTemplate();
   const toast = useToast();
   const router = useRouter();
-  const blocks = splitBlocks(body);
+  const blocks = splitBlocks(body, template.blockBreaks);
+  const variables = template.variablesEnabled ? extractVariables(body) : [];
+  const missing = variables.filter((name) => !values.get(name));
+
+  // 変数がないときは、{ } を含む文章も原文のまま扱う。
+  const fill = (text: string) =>
+    variables.length > 0 ? applyVariables(text, values) : text;
+  const copy = (text: string, message: string) =>
+    copyTemplate(id, fill(text), message);
+
+  function handleDuplicate() {
+    startDuplicate(async () => {
+      const newId = await duplicateTemplate(id).catch(() => null);
+      if (newId) {
+        toast("複製しました");
+        router.push(`/templates/${newId}/edit`);
+      } else {
+        toast("複製できませんでした");
+      }
+    });
+  }
 
   function toggle(index: number) {
     const next = new Set(selected);
@@ -31,8 +61,44 @@ export function TemplateDetail({ template, categoryName }: Props) {
   return (
     <article className="flex flex-col gap-4">
       <div className={cardStyles}>
-        <h1 className="text-xl font-bold break-words">{title}</h1>
+        <div className="flex items-start justify-between gap-2">
+          <h1 className="min-w-0 pt-1.5 text-xl font-bold break-words">
+            {title}
+          </h1>
+          <FavoriteButton template={template} />
+        </div>
         <p className={`${tagStyles} mt-2`}>{categoryName ?? "未分類"}</p>
+        {variables.length > 0 && (
+          <section
+            aria-label="変数の入力"
+            className="mt-4 grid gap-3 sm:grid-cols-2"
+          >
+            {variables.map((name, index) => (
+              <div key={name} className="flex flex-col gap-1">
+                <label
+                  htmlFor={`${fieldId}-${index}`}
+                  className="text-sm font-medium break-words"
+                >
+                  {name}
+                </label>
+                <input
+                  id={`${fieldId}-${index}`}
+                  value={values.get(name) ?? ""}
+                  onChange={(event) =>
+                    setValues(new Map(values).set(name, event.target.value))
+                  }
+                  autoComplete="off"
+                  className={inputStyles}
+                />
+              </div>
+            ))}
+            <p role="status" className="text-ink-sub text-sm sm:col-span-2">
+              {missing.length > 0
+                ? `未入力の項目（${missing.join("、")}）は、空欄のままコピーされます。下の文章で確認できます。`
+                : "すべて入力しました。下の文章で確認できます。"}
+            </p>
+          </section>
+        )}
         <button
           type="button"
           onClick={() => copy(body, "全文をコピーしました")}
@@ -76,7 +142,11 @@ export function TemplateDetail({ template, categoryName }: Props) {
                     {active && "✓"}
                   </span>
                   <span className="min-w-0 break-words whitespace-pre-wrap">
-                    {block.text}
+                    {fill(block.text).trim() ? (
+                      fill(block.text)
+                    ) : (
+                      <span className="text-ink-sub text-sm">（空欄）</span>
+                    )}
                   </span>
                 </button>
                 <button
@@ -124,6 +194,14 @@ export function TemplateDetail({ template, categoryName }: Props) {
         >
           編集
         </Link>
+        <button
+          type="button"
+          onClick={handleDuplicate}
+          disabled={duplicating}
+          className={`${buttonStyles.secondary} flex-1`}
+        >
+          {duplicating ? "複製中…" : "複製"}
+        </button>
         <button
           type="button"
           onClick={() => setDeleting(true)}

@@ -73,7 +73,7 @@ test("新規登録すると、そのままログインできる", async ({ page 
   ).toBeVisible();
 
   await submit(page, email!, password, "登録してはじめる");
-  await expect(page).toHaveURL("/");
+  await expect(page).toHaveURL("/welcome");
   await page.goto("/settings");
   await expect(page.getByTestId("user-email")).toHaveText(email!);
   await page.getByRole("button", { name: "ログアウト" }).click();

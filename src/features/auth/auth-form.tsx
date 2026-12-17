@@ -6,6 +6,8 @@ import type { AuthState } from "./actions";
 type Props = {
   action: (state: AuthState, formData: FormData) => Promise<AuthState>;
   submitLabel: string;
+  /** 成功した後に開く画面 */
+  destination: "/" | "/welcome";
   passwordHint?: string;
   passwordAutoComplete: "current-password" | "new-password";
 };
@@ -13,6 +15,7 @@ type Props = {
 export function AuthForm({
   action,
   submitLabel,
+  destination,
   passwordHint,
   passwordAutoComplete,
 }: Props) {
@@ -24,8 +27,8 @@ export function AuthForm({
 
   useEffect(() => {
     // 前の利用者の画面が裏に残らないよう、ページ全体を読み直して移動する。
-    if (state.done) window.location.replace("/");
-  }, [state.done]);
+    if (state.done) window.location.replace(destination);
+  }, [state.done, destination]);
 
   return (
     <form action={formAction} noValidate className="flex flex-col gap-5">

@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { Modal } from "@/components/ui/modal";
 import { buttonStyles, cardStyles } from "@/components/ui/styles";
 import { useToast } from "@/components/ui/toast";
 import { buildCategoryTree, type Category } from "@/domain/categories";
-import { deleteCategory } from "./actions";
+import { moveItem } from "@/domain/order";
+import { deleteCategory, reorderCategories } from "./actions";
 import { CategoryDialog } from "./category-dialog";
 
 type Props = {
@@ -27,14 +28,45 @@ export function CategoryManager({ categories, counts }: Props) {
   const hasChildren = ({ id }: Category) =>
     categories.some((item) => item.parentId === id);
 
+  const [moving, startMove] = useTransition();
+
+  function move(siblings: Category[], index: number, offset: -1 | 1) {
+    const moved = moveItem(siblings, index, offset);
+    if (!moved) return;
+    startMove(async () => {
+      const result = await reorderCategories(
+        moved.map((item) => item.id),
+      ).catch(() => null);
+      if (!result?.ok) toast("並び替えできませんでした");
+    });
+  }
+
   const close = () => setDialog(undefined);
   const finish = (message: string) => {
     close();
     toast(message);
   };
 
-  const row = (category: Category) => (
-    <div className="flex items-center gap-2">
+  const moveButton = (
+    siblings: Category[],
+    index: number,
+    offset: -1 | 1,
+  ) => (
+    <button
+      type="button"
+      aria-label={`「${siblings[index].name}」を${offset < 0 ? "上" : "下"}に移動`}
+      onClick={() => move(siblings, index, offset)}
+      disabled={moving || !siblings[index + offset]}
+      className="text-ink-sub min-h-11 w-8 shrink-0 font-bold disabled:opacity-30"
+    >
+      {offset < 0 ? "↑" : "↓"}
+    </button>
+  );
+
+  const row = (category: Category, siblings: Category[], index: number) => (
+    <div className="flex items-center gap-1">
+      {siblings.length > 1 && moveButton(siblings, index, -1)}
+      {siblings.length > 1 && moveButton(siblings, index, 1)}
       <p className="min-w-0 flex-1 break-words">
         {category.name}
         <span className="text-ink-sub ml-2 text-sm">
@@ -75,13 +107,15 @@ export function CategoryManager({ categories, counts }: Props) {
         </p>
       )}
       <ul className="flex flex-col gap-3">
-        {tree.map((parent) => (
+        {tree.map((parent, parentIndex) => (
           <li key={parent.id} className={cardStyles}>
-            <div className="font-bold">{row(parent)}</div>
+            <div className="font-bold">{row(parent, tree, parentIndex)}</div>
             {parent.children.length > 0 && (
               <ul className="border-sub ml-2 border-l-2 pl-4">
-                {parent.children.map((child) => (
-                  <li key={child.id}>{row(child)}</li>
+                {parent.children.map((child, index) => (
+                  <li key={child.id}>
+                    {row(child, parent.children, index)}
+                  </li>
                 ))}
               </ul>
             )}

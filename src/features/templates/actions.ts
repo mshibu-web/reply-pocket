@@ -9,7 +9,13 @@ import {
   type ActionResult,
 } from "@/lib/action-result";
 import { createSessionClient } from "@/lib/supabase/session-client";
-import { idSchema, templateSchema, type TemplateInput } from "./schema";
+import { getTemplate } from "./queries";
+import {
+  idSchema,
+  templateSchema,
+  TITLE_MAX,
+  type TemplateInput,
+} from "./schema";
 
 /** 定型文を保存する。idがnullなら新規登録。 */
 export async function saveTemplate(
@@ -25,8 +31,13 @@ export async function saveTemplate(
     return { ok: false, formError: SAVE_FAILED };
   }
 
-  const { title, body, categoryId } = parsed.data;
-  const values = { title, body, category_id: categoryId };
+  const values = {
+    title: parsed.data.title,
+    body: parsed.data.body,
+    category_id: parsed.data.categoryId,
+    variables_enabled: parsed.data.variablesEnabled,
+    block_breaks: parsed.data.blockBreaks,
+  };
   const supabase = await createSessionClient();
   const table = supabase.from("templates");
   const { data, error } =
@@ -70,4 +81,70 @@ export async function deleteTemplate(id: string): Promise<ActionResult> {
   }
   revalidatePath("/", "layout");
   return { ok: true };
+}
+
+export async function setFavorite(
+  id: string,
+  isFavorite: boolean,
+): Promise<ActionResult> {
+  await requireUser();
+  const parsed = z
+    .object({ id: idSchema, isFavorite: z.boolean() })
+    .safeParse({ id, isFavorite });
+  if (!parsed.success) return { ok: false, formError: SAVE_FAILED };
+
+  const supabase = await createSessionClient();
+  const { error } = await supabase
+    .from("templates")
+    .update({ is_favorite: parsed.data.isFavorite })
+    .eq("id", parsed.data.id);
+  if (error) {
+    console.error("setFavorite:", error.code);
+    return { ok: false, formError: SAVE_FAILED };
+  }
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/** コピーした日時を記録する。コピーは済んでいるため、失敗しても画面には知らせない。 */
+export async function recordUse(id: string): Promise<void> {
+  await requireUser();
+  if (!idSchema.safeParse(id).success) return;
+  const supabase = await createSessionClient();
+  const { error } = await supabase
+    .from("templates")
+    .update({ last_used_at: new Date().toISOString() })
+    .eq("id", id);
+  if (error) console.error("recordUse:", error.code);
+  else revalidatePath("/", "layout");
+}
+
+/** 定型文を複製し、複製した定型文のIDを返す。失敗したときはnull。 */
+export async function duplicateTemplate(id: string): Promise<string | null> {
+  const source = await getTemplate(id);
+  if (!source) return null;
+
+  const suffix = " のコピー";
+  const title =
+    Array.from(source.title)
+      .slice(0, TITLE_MAX - suffix.length)
+      .join("") + suffix;
+  const supabase = await createSessionClient();
+  const { data, error } = await supabase
+    .from("templates")
+    .insert({
+      title,
+      body: source.body,
+      category_id: source.categoryId,
+      variables_enabled: source.variablesEnabled,
+      block_breaks: source.blockBreaks,
+    })
+    .select("id")
+    .single();
+  if (error) {
+    console.error("duplicateTemplate:", error.code);
+    return null;
+  }
+  revalidatePath("/", "layout");
+  return data.id;
 }

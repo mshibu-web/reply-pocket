@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { FreshOnNavigate } from "@/components/fresh-on-navigate";
 import { Loading } from "@/components/loading";
 import { buttonStyles, cardStyles } from "@/components/ui/styles";
 import { LogoutButton } from "@/features/auth/logout-button";
+import { PasswordForm } from "@/features/auth/password-form";
 import { requireUser } from "@/features/auth/queries";
 
 export const metadata: Metadata = { title: "設定" };
@@ -19,10 +21,22 @@ export default function SettingsPage() {
         </Link>
       </section>
       <section className={cardStyles}>
+        <h2 className="mb-3 font-bold">例文</h2>
+        <Link href="/welcome" className={buttonStyles.secondary}>
+          用途別の例文を追加する
+        </Link>
+      </section>
+      <section className={cardStyles}>
         <h2 className="mb-3 font-bold">アカウント</h2>
         <Suspense fallback={<Loading />}>
           <Account />
         </Suspense>
+      </section>
+      <section className={cardStyles}>
+        <h2 className="mb-3 font-bold">パスワードの変更</h2>
+        <FreshOnNavigate>
+          <PasswordForm />
+        </FreshOnNavigate>
       </section>
     </div>
   );

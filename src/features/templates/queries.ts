@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { requireUser } from "@/features/auth/queries";
 import { createSessionClient } from "@/lib/supabase/session-client";
+import type { Tables } from "@/types/database.types";
 import { idSchema } from "./schema";
 
 export type Template = {
@@ -9,22 +10,39 @@ export type Template = {
   title: string;
   body: string;
   categoryId: string | null;
+  isFavorite: boolean;
+  lastUsedAt: string | null;
+  variablesEnabled: boolean;
+  /** 手動の区切り（行の番号）。nullなら空行で自動分割する。 */
+  blockBreaks: number[] | null;
 };
 
-const COLUMNS = "id, title, body, category_id";
+const COLUMNS =
+  "id, title, body, category_id, is_favorite, last_used_at, variables_enabled, block_breaks";
 // APIが1回に返す件数の上限（supabase/config.jsonc の max_rows と同じ）。
 const PAGE_SIZE = 1000;
 
-type Row = {
-  id: string;
-  title: string;
-  body: string;
-  category_id: string | null;
-};
+type Row = Pick<
+  Tables<"templates">,
+  | "id"
+  | "title"
+  | "body"
+  | "category_id"
+  | "is_favorite"
+  | "last_used_at"
+  | "variables_enabled"
+  | "block_breaks"
+>;
 
-const toTemplate = ({ category_id, ...row }: Row): Template => ({
-  ...row,
-  categoryId: category_id,
+const toTemplate = (row: Row): Template => ({
+  id: row.id,
+  title: row.title,
+  body: row.body,
+  categoryId: row.category_id,
+  isFavorite: row.is_favorite,
+  lastUsedAt: row.last_used_at,
+  variablesEnabled: row.variables_enabled,
+  blockBreaks: row.block_breaks,
 });
 
 /** 本人の定型文を、更新の新しい順にすべて返す。 */

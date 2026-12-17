@@ -1,6 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { cleanUp, loginAs } from "./helpers";
+import {
+  cleanUp,
+  field,
+  loginAs,
+  readClipboard as clipboard,
+} from "./helpers";
 
 const BODY =
   "〇〇様\nはじめまして😊\n\n\nご購入ありがとうございます👨‍👩‍👧\n　明日発送します　\n\nどうぞよろしくお願いいたします🙇🏻‍♀️\n";
@@ -17,17 +22,6 @@ test.beforeEach(async ({ context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
 });
 test.afterEach(() => cleanUp(run));
-
-// Windowsのクリップボードは改行をCRLFで返すため、LFにそろえて比べる。
-const clipboard = async (page: Page) =>
-  (await page.evaluate(() => navigator.clipboard.readText())).replace(
-    /\r\n/g,
-    "\n",
-  );
-
-// 前に開いた画面も裏に残っているため、見えている入力欄だけを対象にする。
-const field = (page: Page, label: string) =>
-  page.getByLabel(label).filter({ visible: true });
 
 async function createTemplate(page: Page, title: string, body: string) {
   await page.getByRole("link", { name: "新規登録" }).click();

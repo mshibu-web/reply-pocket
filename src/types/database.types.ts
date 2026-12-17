@@ -55,32 +55,44 @@ export type Database = {
       }
       templates: {
         Row: {
+          block_breaks: number[] | null
           body: string
           category_id: string | null
           created_at: string
           id: string
+          is_favorite: boolean
+          last_used_at: string | null
           title: string
           updated_at: string
           user_id: string
+          variables_enabled: boolean
         }
         ComputedFields: never
         Insert: {
+          block_breaks?: number[] | null
           body: string
           category_id?: string | null
           created_at?: string
           id?: string
+          is_favorite?: boolean
+          last_used_at?: string | null
           title: string
           updated_at?: string
           user_id?: string
+          variables_enabled?: boolean
         }
         Update: {
+          block_breaks?: number[] | null
           body?: string
           category_id?: string | null
           created_at?: string
           id?: string
+          is_favorite?: boolean
+          last_used_at?: string | null
           title?: string
           updated_at?: string
           user_id?: string
+          variables_enabled?: boolean
         }
         Relationships: [
           {
@@ -97,7 +109,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      reorder_categories: { Args: { ids: string[] }; Returns: undefined }
     }
     Enums: {
       [_ in never]: never

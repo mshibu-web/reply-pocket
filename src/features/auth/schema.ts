@@ -17,13 +17,20 @@ export const loginSchema = z.object({
     .max(200, "パスワードが長すぎます。"),
 });
 
-export const signupSchema = z.object({
-  email,
-  password: z
+const newPassword = z
+  .string(PASSWORD_REQUIRED)
+  .min(8, "パスワードは8文字以上で入力してください。")
+  // Supabase（bcrypt）の上限は72バイト。
+  .refine((value) => new TextEncoder().encode(value).length <= 72, {
+    message: "パスワードは72文字以内（半角）で入力してください。",
+  });
+
+export const signupSchema = z.object({ email, password: newPassword });
+
+export const passwordChangeSchema = z.object({
+  current: z
     .string(PASSWORD_REQUIRED)
-    .min(8, "パスワードは8文字以上で入力してください。")
-    // Supabase（bcrypt）の上限は72バイト。
-    .refine((value) => new TextEncoder().encode(value).length <= 72, {
-      message: "パスワードは72文字以内（半角）で入力してください。",
-    }),
+    .min(1, "現在のパスワードを入力してください。")
+    .max(200, "パスワードが長すぎます。"),
+  next: newPassword,
 });

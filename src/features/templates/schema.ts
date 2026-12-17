@@ -23,6 +23,13 @@ export const templateSchema = z.object({
       message: `本文は${BODY_MAX.toLocaleString()}文字以内で入力してください。`,
     }),
   categoryId: z.uuid("カテゴリーを選び直してください。").nullable(),
+  variablesEnabled: z.boolean().default(false),
+  /** 手動の区切り（行の番号）。nullなら空行で自動分割する。 */
+  blockBreaks: z
+    .array(z.int().min(0).max(BODY_MAX))
+    .max(BODY_MAX)
+    .nullable()
+    .default(null),
 });
 
 export type TemplateInput = z.input<typeof templateSchema>;

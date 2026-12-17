@@ -12,6 +12,7 @@ export default function LoginPage() {
       <AuthForm
         action={login}
         submitLabel="ログイン"
+        destination="/"
         passwordAutoComplete="current-password"
       />
       <p className="mt-6 text-center text-sm">

@@ -12,6 +12,7 @@ export default function SignupPage() {
       <AuthForm
         action={signup}
         submitLabel="登録してはじめる"
+        destination="/welcome"
         passwordHint="8文字以上。メールでの再設定はできないため、忘れないように保管してください。"
         passwordAutoComplete="new-password"
       />

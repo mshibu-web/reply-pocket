@@ -133,6 +133,45 @@ describe("他の利用者（B）", () => {
   });
 });
 
+describe("V1の列と並び替え", () => {
+  test("本人は、お気に入り・使用日時・変数・区切りを保存できる", async () => {
+    const values = {
+      is_favorite: true,
+      last_used_at: "2026-12-18T00:00:00+00:00",
+      variables_enabled: true,
+      block_breaks: [1, 3],
+    };
+    const { data, error } = await a
+      .from("templates")
+      .update(values)
+      .eq("id", templateId)
+      .select("is_favorite, last_used_at, variables_enabled, block_breaks")
+      .single();
+    expect(error).toBeNull();
+    expect(data).toEqual(values);
+  });
+
+  test("他人のお気に入りと、カテゴリーの並び順は変えられない", async () => {
+    const { data } = await b
+      .from("templates")
+      .update({ is_favorite: false })
+      .eq("id", templateId)
+      .select();
+    expect(data).toEqual([]);
+
+    const order = () =>
+      a.from("categories").select("id, sort_order").eq("id", parentId).single();
+    const before = await order();
+    await b.rpc("reorder_categories", { ids: [childId, parentId] });
+    expect((await order()).data).toEqual(before.data);
+    await a.rpc("reorder_categories", { ids: [childId, parentId] });
+    expect((await order()).data?.sort_order).toBe(2);
+
+    const denied = await anon.rpc("reorder_categories", { ids: [parentId] });
+    expect(denied.error?.code).toBe("42501");
+  });
+});
+
 test("本人でも、所有者は変更できない", async () => {
   const { error } = await a
     .from("templates")

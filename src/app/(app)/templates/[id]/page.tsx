@@ -31,9 +31,9 @@ async function Detail({ params }: Pick<Props, "params">) {
   if (!template) notFound();
   return (
     <FreshOnNavigate>
-      {/* ほかの端末で本文が変わったときは、ブロックの選択をやり直す。 */}
+      {/* ほかの端末で本文や区切りが変わったときは、選択をやり直す。 */}
       <TemplateDetail
-        key={template.body}
+        key={`${template.blockBreaks}:${template.body}`}
         template={template}
         categoryName={categoryLabel(categories, template.categoryId)}
       />
