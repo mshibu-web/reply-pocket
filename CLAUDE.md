@@ -6,7 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Reply Pocket：定型文・返信文を登録し、全文・部分・組み合わせでコピーできるWebアプリ。仕様の基準は `REQUIREMENTS.md`。機能に着手する前に該当章を読むこと。
 
-現状は `create-next-app` の雛形のみで、アプリの機能、DBスキーマ、Supabaseの接続コードは未実装（`@supabase/supabase-js` と `@supabase/ssr` は導入済み）。実装が進んだらこの記述を更新する。
+設計は `docs/design.md`、作業の順番と進み具合は `TASKS.md`、開発の記録は `docs/devlog.md`。
+
+現状は接続確認の準備まで（`TASKS.md` のG0〜G6）。すべて合格するまで機能実装に進まない。実装が進んだらこの記述を更新する。
 
 ## コマンド
 
@@ -18,10 +20,12 @@ npm run build    # 本番ビルド（型チェックを含む）
 npm run start    # ビルド済みアプリの起動
 npm run lint     # ESLint
 npx eslint src/app/page.tsx              # 1ファイルだけLint
-npx next typegen && npx tsc --noEmit     # 型チェックのみ（ルート型の生成が先に必要）
+npm run typecheck                        # ルート型の生成＋型チェック
+npm test                                 # 単体テスト（Vitest）。1ファイルだけ：npx vitest run <パス>
+npm run check:connection                 # 環境変数・DNS・HTTPSの確認（値は表示しない）
 ```
 
-テストランナーは未導入。
+`.env.local` の値は開発者が記入する。`.env` 系ファイルの中身を読み取り・表示しない（`.env.example` は可）。
 
 `npm install` 時に出るESLint 10のpeer dependency警告は、`eslint-config-next` の依存プラグインによる既知のもので、Lintは正常に動く。
 
@@ -57,5 +61,5 @@ npx next typegen && npx tsc --noEmit     # 型チェックのみ（ルート型�
 - Plan Modeで設計し、承認後に実装する。承認済みの計画内では細かな確認をせず、エラーの調査・修正・再テストまで自律的に進める。
 - 要件変更、重要な設計変更、費用の発生、外部サービスの設定、破壊的操作は、確認事項をまとめて事前に確認する。
 - 各工程の完了時に、実施内容・全体の進捗率・次の工程を日本語で報告し、未実装・未確認の項目を明示する。
-- つまずいた点、解決方法、効率化できた点、前回から改善した点を記録する（記事化に使う）。
+- つまずいた点、解決方法、効率化できた点、前回から改善した点を記録する（`docs/devlog.md`。公開されるため、キー・メールアドレス・プロジェクトIDは書かない）。
 - 機密情報（APIキー、パスワード、Supabaseのsecret key / service_roleキーなど）をGitHubに公開しない。値は `.env.local` とVercelの環境変数で管理し、コミット前に差分に含まれていないか確認する。
