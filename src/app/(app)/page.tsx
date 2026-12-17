@@ -1,27 +1,24 @@
 import { Suspense } from "react";
-import { LogoutButton } from "@/features/auth/logout-button";
-import { requireUser } from "@/features/auth/queries";
+import { Loading } from "@/components/loading";
+import { getCategories } from "@/features/categories/queries";
+import { getTemplates } from "@/features/templates/queries";
+import { TemplateList } from "@/features/templates/template-list";
 
-// 認証の確認用の仮のホーム画面。定型文の一覧は次の工程で実装する。
 export default function HomePage() {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-5 py-10">
-      <h1 className="text-2xl font-bold">Reply Pocket</h1>
-      <Suspense fallback={<p>読み込み中…</p>}>
-        <Account />
+    <>
+      <h1 className="sr-only">定型文の一覧</h1>
+      <Suspense fallback={<Loading />}>
+        <Templates />
       </Suspense>
-    </main>
+    </>
   );
 }
 
-async function Account() {
-  const { email } = await requireUser();
-  return (
-    <section className="bg-card flex flex-col gap-4 rounded-2xl p-6 shadow-sm">
-      <p className="break-all">
-        ログイン中：<span data-testid="user-email">{email}</span>
-      </p>
-      <LogoutButton />
-    </section>
-  );
+async function Templates() {
+  const [templates, categories] = await Promise.all([
+    getTemplates(),
+    getCategories(),
+  ]);
+  return <TemplateList templates={templates} categories={categories} />;
 }

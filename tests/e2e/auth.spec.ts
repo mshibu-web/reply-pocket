@@ -1,27 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-
-function env(name: string): string {
-  const value = process.env[name];
-  if (!value) throw new Error(`.env.local の ${name} が設定されていません。`);
-  return value;
-}
-
-async function submit(page: Page, email: string, password: string, label: string) {
-  await page.getByLabel("メールアドレス").fill(email);
-  await page.getByLabel("パスワード", { exact: true }).fill(password);
-  await page.getByRole("button", { name: label }).click();
-}
-
-const loginAs = (page: Page, user: "A" | "B") =>
-  submit(
-    page,
-    env(`TEST_USER_${user}_EMAIL`),
-    env(`TEST_USER_${user}_PASSWORD`),
-    "ログイン",
-  );
+import { env, loginAs, submitAuth as submit } from "./helpers";
 
 // メールアドレスを失敗時の出力に出さないよう、一致するかどうかだけを調べる。
 async function expectUser(page: Page, user: "A" | "B") {
+  await page.goto("/settings");
   await expect(page.getByRole("button", { name: "ログアウト" })).toBeVisible();
   const shown = await page.getByTestId("user-email").textContent();
   const expected = env(`TEST_USER_${user}_EMAIL`).toLowerCase();
@@ -50,9 +32,7 @@ test("ログイン・再読み込み・ログアウト・別の利用者への�
   page,
   context,
 }) => {
-  await page.goto("/login");
   await loginAs(page, "A");
-  await expect(page).toHaveURL("/");
   await expectUser(page, "A");
 
   // CookieはJavaScriptから読めず、ブラウザを閉じても残る。
@@ -65,6 +45,7 @@ test("ログイン・再読み込み・ログアウト・別の利用者への�
   await page.goto("/login");
   await expect(page).toHaveURL("/");
 
+  await page.goto("/settings");
   await page.getByRole("button", { name: "ログアウト" }).click();
   await expect(page).toHaveURL("/login");
   expect((await context.cookies()).some((c) => c.name.startsWith("sb-"))).toBe(false);
@@ -73,9 +54,7 @@ test("ログイン・再読み込み・ログアウト・別の利用者への�
   await page.goBack().catch(() => null);
   await expect(page.getByTestId("user-email")).toHaveCount(0);
 
-  await page.goto("/login");
   await loginAs(page, "B");
-  await expect(page).toHaveURL("/");
   await expectUser(page, "B");
   await page.getByRole("button", { name: "ログアウト" }).click();
   await expect(page).toHaveURL("/login");
@@ -95,11 +74,13 @@ test("新規登録すると、そのままログインできる", async ({ page 
 
   await submit(page, email!, password, "登録してはじめる");
   await expect(page).toHaveURL("/");
+  await page.goto("/settings");
   await expect(page.getByTestId("user-email")).toHaveText(email!);
   await page.getByRole("button", { name: "ログアウト" }).click();
   await expect(page).toHaveURL("/login");
   await submit(page, email!, password, "ログイン");
   await expect(page).toHaveURL("/");
+  await page.goto("/settings");
   await page.getByRole("button", { name: "ログアウト" }).click();
   await expect(page).toHaveURL("/login");
 

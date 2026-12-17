@@ -8,7 +8,7 @@ Reply Pocket：定型文・返信文を登録し、全文・部分・組み合�
 
 設計は `docs/design.md`、作業の順番と進み具合は `TASKS.md`、開発の記録は `docs/devlog.md`。
 
-現状は、接続・認証・データ分離の確認（`TASKS.md` のG0〜G6）まで完了。ホームは仮の画面で、定型文とカテゴリーの画面は未実装。実装が進んだらこの記述を更新する。
+現状は、MVPの機能（認証、定型文、カテゴリー、3種類のコピー、検索）まで実装済み。V1は未着手。実装が進んだらこの記述を更新する。
 
 ## コマンド
 
@@ -51,6 +51,9 @@ npm run check:connection                 # 環境変数・DNS・HTTPSの確認�
 - `src/proxy.ts` は入口の案内だけ。各ページと各Server Actionの先頭で `requireUser()`（`src/features/auth/queries.ts`）を必ず呼ぶ。
 - DBへは `createSessionClient()`（`src/lib/supabase/session-client.ts`）だけで接続する。secret keyは使わない。`user_id` はDBが自動で入れるため、送らない（列の権限で拒否される）。
 - ログイン・ログアウトの後は、`window.location.replace` でページ全体を読み直す。前の利用者の画面が裏に残るのを防ぐため、`redirect()` やルーターでの移動に変えない。
+- DBの内容を変えるServer Actionは、最後に `revalidatePath("/", "layout")` を呼ぶ。前に開いた画面に古い内容が残るのを防ぐ。
+- 入力や選択のある画面は `FreshOnNavigate` で包む。前の画面のstateが残り、やめた編集が再表示されるため。E2Eでも裏の画面の要素が見つかるので、`filter({ visible: true })` で絞る。
+- ブロック分割・検索などの処理は `src/domain/` の純粋な関数に置き、単体テストを付ける。
 - 新しいテーブルや列には、RLSに加えて `authenticated` へのGRANTを明示する。ないと権限エラー（42501）になる。
 - マイグレーションは `npx supabase db push --remote --dry-run` で接続先が `reply-pocket` であることを確かめ、承認を得てから適用する。
 
