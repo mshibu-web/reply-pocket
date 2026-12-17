@@ -30,10 +30,11 @@ export function TemplateDetail({ template, categoryName }: Props) {
   const variables = template.variablesEnabled ? extractVariables(body) : [];
 
   // 変数がないときは、{ } を含む文章も原文のまま扱う。
-  const fill = (text: string) =>
-    variables.length > 0 ? applyVariables(text, values) : text;
+  const filling = variables.length > 0 ? values : null;
+  // プレビューとコピーで同じ文章を使い、内容がずれないようにする。
+  const selectedText = joinBlocks(body, blocks, selected);
   const copy = (text: string, message: string) =>
-    copyTemplate(id, fill(text), message);
+    copyTemplate(id, filling ? applyVariables(text, filling) : text, message);
 
   function handleDuplicate() {
     startDuplicate(async () => {
@@ -72,9 +73,9 @@ export function TemplateDetail({ template, categoryName }: Props) {
               onChange={setValues}
             />
             <FilledPreview
-              label="コピーされる文章"
+              label="全文のプレビュー"
               text={body}
-              values={values}
+              values={filling}
             />
           </div>
         )}
@@ -121,13 +122,7 @@ export function TemplateDetail({ template, categoryName }: Props) {
                     {active && "✓"}
                   </span>
                   <span className="min-w-0 break-words whitespace-pre-wrap">
-                    {!fill(block.text).trim() ? (
-                      <span className="text-ink-sub text-sm">（空欄）</span>
-                    ) : variables.length > 0 ? (
-                      <FilledText text={block.text} values={values} />
-                    ) : (
-                      block.text
-                    )}
+                    <FilledText text={block.text} values={filling} />
                   </span>
                 </button>
                 <button
@@ -145,26 +140,34 @@ export function TemplateDetail({ template, categoryName }: Props) {
       </section>
 
       {selected.size > 0 && (
-        <div className="sticky bottom-20 z-30 flex gap-3 md:bottom-4">
-          <button
-            type="button"
-            onClick={() => setSelected(new Set())}
-            className={`${buttonStyles.secondary} shadow-lg`}
-          >
-            解除
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              copy(
-                joinBlocks(body, blocks, selected),
-                `選択した${selected.size}件をコピーしました`,
-              )
-            }
-            className={`${buttonStyles.primary} flex-1 shadow-lg`}
-          >
-            選択した{selected.size}件をコピー
-          </button>
+        <div className="bg-card border-sub sticky bottom-20 z-30 flex flex-col gap-3 rounded-2xl border p-3 shadow-lg md:bottom-4">
+          <FilledPreview
+            label="コピーされる文章"
+            text={selectedText}
+            values={filling}
+            compact
+          />
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={() => setSelected(new Set())}
+              className={buttonStyles.secondary}
+            >
+              解除
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                copy(
+                  selectedText,
+                  `選択した${selected.size}件をコピーしました`,
+                )
+              }
+              className={`${buttonStyles.primary} flex-1`}
+            >
+              選択した{selected.size}件をコピー
+            </button>
+          </div>
         </div>
       )}
 

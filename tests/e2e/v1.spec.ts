@@ -210,7 +210,7 @@ test("差し替え項目の追加・完成イメージ・敬称の案内", async
   await expect(page).toHaveURL("/");
   await open(page, title);
 
-  const preview = region(page, "コピーされる文章");
+  const preview = region(page, "全文のプレビュー");
   await expect(page.getByText(/「様」だけが残ります/)).toBeVisible();
   await expect(page.getByText(/名前だけで大丈夫です/)).toBeVisible();
   await field(page, "名前").fill("佐藤様");
@@ -240,6 +240,78 @@ test("差し替え項目の追加・完成イメージ・敬称の案内", async
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
   await expect(field(page, "名前")).toHaveCount(0);
   await expect(preview).toHaveCount(0);
+});
+
+test("部分コピーのプレビューが、コピーされる内容と一致する", async ({
+  page,
+}) => {
+  const title = `${run} プレビュー`;
+  const preview = region(page, "コピーされる文章").getByTestId("preview-text");
+  const block = (text: RegExp) =>
+    page.getByRole("button", { name: text }).filter({ visible: true });
+  // プレビューの文章と、実際にコピーした文章の両方を確かめる
+  const expectBoth = async (count: number, text: string) => {
+    await expect.poll(() => preview.textContent()).toBe(text);
+    await page
+      .getByRole("button", { name: `選択した${count}件をコピー` })
+      .click();
+    await expect.poll(() => clipboard(page)).toBe(text);
+  };
+
+  // 差し替えがOFFなら、{ } も原文のまま
+  await create(
+    page,
+    title,
+    "{名前}様\nこんにちは👨‍👩‍👧\n\n\n　二つ目  \n改行あり🙇🏻‍♀️\n\n三つ目",
+  );
+  await open(page, title);
+  await expect(block(/三つ目/)).toBeVisible();
+  await expect(preview).toHaveCount(0);
+
+  // 選んだ順ではなく元の順に並び、隣り合う文章の間は元の空行のまま
+  await block(/三つ目/).click();
+  await expectBoth(1, "三つ目");
+  await block(/こんにちは/).click();
+  await expectBoth(2, "{名前}様\nこんにちは👨‍👩‍👧\n\n三つ目");
+  await block(/二つ目/).click();
+  await expectBoth(
+    3,
+    "{名前}様\nこんにちは👨‍👩‍👧\n\n\n　二つ目  \n改行あり🙇🏻‍♀️\n\n三つ目",
+  );
+  await block(/三つ目/).click();
+  await expectBoth(
+    2,
+    "{名前}様\nこんにちは👨‍👩‍👧\n\n\n　二つ目  \n改行あり🙇🏻‍♀️",
+  );
+  await page.getByRole("button", { name: "解除", exact: true }).click();
+  await expect(preview).toHaveCount(0);
+
+  // 差し替えがONなら、選んだ後の入力もすぐ反映する
+  await page.getByRole("link", { name: "編集" }).click();
+  await field(page, TOGGLE).check();
+  await page.getByRole("button", { name: "保存する" }).click();
+  await block(/こんにちは/).click();
+  await expectBoth(1, "様\nこんにちは👨‍👩‍👧");
+  await field(page, "名前").fill("佐藤");
+  await expectBoth(1, "佐藤様\nこんにちは👨‍👩‍👧");
+  await block(/こんにちは/).click();
+  await expect(preview).toHaveCount(0);
+
+  // 長い文章は枠の中でスクロールし、続きがあることを知らせる
+  const more = page.getByText("スクロールで続きを表示");
+  await page.getByRole("link", { name: "編集" }).click();
+  await field(page, "本文").fill(
+    Array.from({ length: 30 }, (_, i) => `${i + 1}行目`).join("\n"),
+  );
+  await field(page, TOGGLE).uncheck();
+  await page.getByRole("button", { name: "保存する" }).click();
+  await block(/30行目/).click();
+  await expect(more).toBeVisible();
+  await preview.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await expect(more).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "選択した1件をコピー" }),
+  ).toBeInViewport({ ratio: 1 });
 });
 
 test("区切りの手動調整と、本文を変えたときの自動への復帰", async ({ page }) => {

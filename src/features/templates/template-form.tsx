@@ -9,6 +9,7 @@ import {
   useTransition,
   type FormEvent,
 } from "react";
+import { flushSync } from "react-dom";
 import { Field } from "@/components/ui/field";
 import { buttonStyles, cardStyles, inputStyles } from "@/components/ui/styles";
 import { useToast } from "@/components/ui/toast";
@@ -57,14 +58,13 @@ export function TemplateForm({ template, categories }: Props) {
     const textarea = bodyTouched.current ? bodyRef.current : null;
     const start = textarea?.selectionStart ?? body.length;
     const end = textarea?.selectionEnd ?? body.length;
-    changeBody(body.slice(0, start) + inserted + body.slice(end));
-    requestAnimationFrame(() => {
-      bodyRef.current?.focus();
-      bodyRef.current?.setSelectionRange(
-        start + inserted.length,
-        start + inserted.length,
-      );
-    });
+    // カーソルを後から動かすと、続けて入力した文字の位置がずれるため、すぐに反映する。
+    flushSync(() =>
+      changeBody(body.slice(0, start) + inserted + body.slice(end)),
+    );
+    const caret = start + inserted.length;
+    bodyRef.current?.focus();
+    bodyRef.current?.setSelectionRange(caret, caret);
   }
 
   function handleSubmit(event: FormEvent) {
