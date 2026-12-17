@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { buttonStyles, cardStyles, tagStyles } from "@/components/ui/styles";
 import { useToast } from "@/components/ui/toast";
 import { joinBlocks, splitBlocks } from "@/domain/blocks";
 import { applyVariables, extractVariables } from "@/domain/variables";
-import { deleteTemplate, duplicateTemplate } from "./actions";
+import { duplicateTemplate } from "./actions";
+import { DeleteTemplateDialog } from "./delete-template-dialog";
 import { FavoriteButton } from "./favorite-button";
 import { FilledPreview, FilledText } from "./filled-text";
 import type { Template } from "./queries";
@@ -193,19 +193,14 @@ export function TemplateDetail({ template, categoryName }: Props) {
       </div>
 
       {deleting && (
-        <DeleteDialog
-          title="定型文を削除しますか？"
-          action={() => deleteTemplate(id)}
+        <DeleteTemplateDialog
+          template={template}
           onDeleted={() => {
             toast("削除しました");
             router.replace("/");
           }}
           onClose={() => setDeleting(false)}
-        >
-          <p className="break-words">
-            「{title}」を削除します。削除すると元に戻せません。
-          </p>
-        </DeleteDialog>
+        />
       )}
     </article>
   );

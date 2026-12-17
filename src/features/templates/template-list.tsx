@@ -8,11 +8,15 @@ import {
   inputStyles,
   tagStyles,
 } from "@/components/ui/styles";
+import { useToast } from "@/components/ui/toast";
 import { categoryLabel, type Category } from "@/domain/categories";
 import { filterTemplates, type CategoryFilter } from "@/domain/search";
 import { arrangeTemplates, type TemplateView } from "@/domain/template-view";
 import { extractVariables } from "@/domain/variables";
+import { duplicateTemplate } from "./actions";
+import { CardMenu } from "./card-menu";
 import { CategorySelect, CategorySidebar } from "./category-filter";
+import { DeleteTemplateDialog } from "./delete-template-dialog";
 import { FavoriteButton } from "./favorite-button";
 import type { Template } from "./queries";
 import { useCopyTemplate } from "./use-copy-template";
@@ -41,8 +45,21 @@ export function TemplateList({ templates, categories }: Props) {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<CategoryFilter>("all");
   const [view, setView] = useState<TemplateView>("all");
+  const [deleting, setDeleting] = useState<Template>();
+  const [duplicatingId, setDuplicatingId] = useState<string>();
   const copyTemplate = useCopyTemplate();
+  const toast = useToast();
   const deferredQuery = useDeferredValue(query);
+
+  async function handleDuplicate(id: string) {
+    setDuplicatingId(id);
+    const newId = await duplicateTemplate(id).catch(() => null);
+    setDuplicatingId(undefined);
+    if (!newId) toast("複製できませんでした");
+    // 複製はお気に入りでも使用済みでもないため、ほかの表示では一覧に出ない。
+    else if (view !== "all") toast("複製しました（「すべて」に表示）");
+    else toast("複製しました");
+  }
 
   if (templates.length === 0) {
     return (
@@ -130,17 +147,25 @@ export function TemplateList({ templates, categories }: Props) {
               key={template.id}
               className={`${cardStyles} relative flex flex-col`}
             >
-              <div className="absolute top-2 right-2">
+              <div className="absolute top-2 right-2 flex">
                 <FavoriteButton template={template} />
+                <CardMenu
+                  template={template}
+                  duplicating={duplicatingId === template.id}
+                  onDuplicate={() => handleDuplicate(template.id)}
+                  onDelete={() => setDeleting(template)}
+                />
               </div>
               <Link
                 href={`/templates/${template.id}`}
                 className="flex-1 rounded-lg"
               >
-                <h2 className="pr-10 font-bold break-words">{template.title}</h2>
-                <p className={`${tagStyles} mt-1.5`}>
-                  {categoryLabel(categories, template.categoryId) ?? "未分類"}
-                </p>
+                <div className="pr-20">
+                  <h2 className="font-bold break-words">{template.title}</h2>
+                  <p className={`${tagStyles} mt-1.5`}>
+                    {categoryLabel(categories, template.categoryId) ?? "未分類"}
+                  </p>
+                </div>
                 <p className="mt-2 line-clamp-3 text-sm break-words whitespace-pre-wrap">
                   {template.body}
                 </p>
@@ -173,6 +198,16 @@ export function TemplateList({ templates, categories }: Props) {
           ))}
         </ul>
       </div>
+      {deleting && (
+        <DeleteTemplateDialog
+          template={deleting}
+          onDeleted={() => {
+            setDeleting(undefined);
+            toast("削除しました");
+          }}
+          onClose={() => setDeleting(undefined)}
+        />
+      )}
     </div>
   );
 }

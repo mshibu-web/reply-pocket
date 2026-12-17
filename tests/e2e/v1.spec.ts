@@ -110,6 +110,67 @@ test("変数の入力と、変数を反映したコピー", async ({ page }) => 
   await expect(field(page, "名前")).toHaveValue("");
 });
 
+test("ホームのメニューから編集・複製・削除", async ({ page }) => {
+  await create(page, `${run} 1`, "一");
+  await create(page, `${run} 2`, "二");
+  await page.getByLabel("キーワードで検索").fill(run);
+  const count = page.getByTestId("result-count");
+  const menu = (title: string) =>
+    page.getByRole("button", { name: `「${title}」のメニュー` });
+  const item = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await expect(count).toHaveText("2件");
+
+  // 外側を押すと閉じるだけで、下のカードは開かない。Escでも閉じる
+  await menu(`${run} 2`).click();
+  await expect(item("複製")).toBeVisible();
+  const card = await cards(page).last().boundingBox();
+  await page.mouse.click(card!.x + 5, card!.y + 5);
+  await expect(item("複製")).toHaveCount(0);
+  await expect(page).toHaveURL("/");
+  await menu(`${run} 2`).click();
+  await page.keyboard.press("Escape");
+  await expect(item("複製")).toHaveCount(0);
+  await expect(menu(`${run} 2`)).toBeFocused();
+
+  // 複製は、画面を移らずに一覧と件数へ反映する
+  await menu(`${run} 1`).click();
+  await item("複製").click();
+  await expect(count).toHaveText("3件");
+  await expect(cards(page)).toHaveText([
+    `${run} 1 のコピー`,
+    `${run} 2`,
+    `${run} 1`,
+  ]);
+  await expect(page).toHaveURL("/");
+
+  // 削除は確認してから行い、キャンセルでは消えない
+  const dialog = page.getByRole("dialog");
+  await menu(`${run} 1 のコピー`).click();
+  await item("削除").click();
+  await expect(dialog).toContainText(`「${run} 1 のコピー」を削除します`);
+  await dialog.getByRole("button", { name: "キャンセル" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(count).toHaveText("3件");
+  await menu(`${run} 1 のコピー`).click();
+  await item("削除").click();
+  await dialog.getByRole("button", { name: "削除する" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(count).toHaveText("2件");
+  await expect(cards(page)).toHaveText([`${run} 2`, `${run} 1`]);
+  await page.reload();
+  await page.getByLabel("キーワードで検索").fill(run);
+  await expect(count).toHaveText("2件");
+
+  await menu(`${run} 1`).click();
+  await page
+    .getByRole("listitem")
+    .getByRole("link", { name: "編集", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/edit$/);
+  await expect(field(page, "タイトル")).toHaveValue(`${run} 1`);
+});
+
 test("差し替え項目の追加・完成イメージ・敬称の案内", async ({ page }) => {
   const title = `${run} 差し替え`;
   await page.goto("/templates/new");
