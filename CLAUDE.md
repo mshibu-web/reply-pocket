@@ -1,0 +1,61 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## プロジェクト
+
+Reply Pocket：定型文・返信文を登録し、全文・部分・組み合わせでコピーできるWebアプリ。仕様の基準は `REQUIREMENTS.md`。機能に着手する前に該当章を読むこと。
+
+現状は `create-next-app` の雛形のみで、アプリの機能、DBスキーマ、Supabaseの接続コードは未実装（`@supabase/supabase-js` と `@supabase/ssr` は導入済み）。実装が進んだらこの記述を更新する。
+
+## コマンド
+
+パッケージ管理はnpm。
+
+```bash
+npm run dev      # 開発サーバー http://localhost:3000
+npm run build    # 本番ビルド（型チェックを含む）
+npm run start    # ビルド済みアプリの起動
+npm run lint     # ESLint
+npx eslint src/app/page.tsx              # 1ファイルだけLint
+npx next typegen && npx tsc --noEmit     # 型チェックのみ（ルート型の生成が先に必要）
+```
+
+テストランナーは未導入。
+
+`npm install` 時に出るESLint 10のpeer dependency警告は、`eslint-config-next` の依存プラグインによる既知のもので、Lintは正常に動く。
+
+## Next.js 16の注意点
+
+学習データと異なるAPIや規約がある。Next.jsのコードを書く前に、導入済みバージョンのドキュメント `node_modules/next/dist/docs/` の該当ページを確認する。
+
+- **Cache Componentsが有効**（`next.config.ts` の `cacheComponents` と `partialPrefetching`）。データ取得は既定で動的になり、`use cache` を付けたものだけがキャッシュされる。
+  - `cookies()` などのリクエスト依存データは `<Suspense>` の内側で読む。
+  - `use cache` の中では `cookies()` / `headers()` を呼べない。ビルドが通っても実行時に失敗することがあるため、`npm run start` でも確認する。
+  - ルートセグメント設定の `runtime` は使えない。
+  - 画面遷移後も前の画面のstateが保持される。フォームやダイアログの開閉状態、ログアウト後の表示に注意する。
+  - 認証の実装前に `app/guides/authentication-with-cache-components.md` と `app/guides/preserving-ui-state.md` を読む。
+- `middleware.ts` は非推奨で、`src/proxy.ts` に置き換わっている。
+- Tailwind CSS v4は、PostCSSではなく `next.config.ts` の `@tailwindcss/turbopack` ローダーで動く。`tailwind.config` はなく、テーマは `src/app/globals.css` の `@theme` で定義する。
+- `AGENTS.md` の自動生成は `next.config.ts` で意図的に無効化している。
+
+## 設計上の制約
+
+複数の機能にまたがる、`REQUIREMENTS.md` の要点。
+
+- **データ分離**：利用者ごとのデータは、画面側の絞り込みだけでなくSupabaseのRLSで分離する。認証情報や個人別データを共有キャッシュ（`use cache`）に載せない。
+- **原文の維持**：全文コピーは、絵文字・改行・空行を含めて登録時の文章と完全に一致させる。ブロックは空行で自動分割し、組み合わせコピーは選択順ではなく元の順序で結合する。
+- **カテゴリー**は最大2階層。カテゴリーを削除しても定型文を意図せず消さない。
+- **画面の役割**：全文コピーはホーム画面で完結させ、部分コピーや変数入力は詳細画面に集約する。スマートフォンの操作性を優先する。
+- **配色**は9章のPeach Coralを使う。メインカラー `#FFAE96` に白文字を載せるとコントラストが不足する（約1.8:1）ため、文字は `#493D39` にする。
+- **範囲**：MVPを優先し、その後V1.0。V2.0と14章の項目は実装しない。
+
+## 進め方
+
+15章のルールに従う。
+
+- Plan Modeで設計し、承認後に実装する。承認済みの計画内では細かな確認をせず、エラーの調査・修正・再テストまで自律的に進める。
+- 要件変更、重要な設計変更、費用の発生、外部サービスの設定、破壊的操作は、確認事項をまとめて事前に確認する。
+- 各工程の完了時に、実施内容・全体の進捗率・次の工程を日本語で報告し、未実装・未確認の項目を明示する。
+- つまずいた点、解決方法、効率化できた点、前回から改善した点を記録する（記事化に使う）。
+- 機密情報（APIキー、パスワード、Supabaseのsecret key / service_roleキーなど）をGitHubに公開しない。値は `.env.local` とVercelの環境変数で管理し、コミット前に差分に含まれていないか確認する。
