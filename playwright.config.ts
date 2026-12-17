@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 3100;
+// 公開URLを確認するときだけ指定する。指定すると、手元のアプリは起動しない。
+const deployedUrl = process.env.E2E_BASE_URL;
 
 // 認証情報が記録に残らないよう、トレース・画像・動画・HTMLレポートは使わない。
 export default defineConfig({
@@ -10,7 +12,7 @@ export default defineConfig({
   workers: 1,
   reporter: "list",
   use: {
-    baseURL: `http://localhost:${PORT}`,
+    baseURL: deployedUrl ?? `http://localhost:${PORT}`,
     trace: "off",
     screenshot: "off",
     video: "off",
@@ -20,9 +22,11 @@ export default defineConfig({
     { name: "mobile", use: { ...devices["Pixel 7"] } },
   ],
   // 本番と同じ動作で確認するため、ビルド済みのアプリを使う（先に npm run build）。
-  webServer: {
-    command: `npm run start -- -p ${PORT}`,
-    port: PORT,
-    reuseExistingServer: false,
-  },
+  webServer: deployedUrl
+    ? undefined
+    : {
+        command: `npm run start -- -p ${PORT}`,
+        port: PORT,
+        reuseExistingServer: false,
+      },
 });

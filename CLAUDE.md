@@ -8,7 +8,7 @@ Reply Pocket：定型文・返信文を登録し、全文・部分・組み合�
 
 設計は `docs/design.md`、作業の順番と進み具合は `TASKS.md`、開発の記録は `docs/devlog.md`。
 
-現状は、MVPの機能（認証、定型文、カテゴリー、3種類のコピー、検索）とV1の機能まで実装済み。メールでのパスワード再設定は見送り（`docs/design.md` 1章）。Vercelへのデプロイとスマホ実機での確認は未実施。実装が進んだらこの記述を更新する。
+現状は、MVPの機能（認証、定型文、カテゴリー、3種類のコピー、検索）とV1の機能まで実装済み。メールでのパスワード再設定は見送り（`docs/design.md` 1章）。Vercelの無料プランにデプロイ済み。スマホ実機での確認は未実施。実装が進んだらこの記述を更新する。
 
 ## コマンド
 
@@ -24,6 +24,7 @@ npm run typecheck                        # ルート型の生成＋型チェッ�
 npm test                                 # 単体テスト（Vitest）。1ファイルだけ：npx vitest run <パス>
 npm run test:rls                         # クラウドのDBでデータ分離を確認（テスト用ユーザーA・Bを使用）
 npm run build && npm run test:e2e        # E2E（Playwright、本番ビルド）。絞り込み：npm run test:e2e -- -g "<名前>"
+E2E_BASE_URL=<公開URL> npm run test:e2e  # 公開URLでE2E（手元のアプリは起動しない）
 npm run -s db:types > src/types/database.types.ts   # DBの型を生成
 npm run check:connection                 # 環境変数・DNS・HTTPSの確認（値は表示しない）
 ```
@@ -59,6 +60,12 @@ npm run check:connection                 # 環境変数・DNS・HTTPSの確認�
 - E2Eの後始末（`cleanUp`）は名前の前方一致で削除する。ユーザーAには開発者のデータがあるため、`E2E ` で始まらない名前のデータをAに作らない。
 - 新しいテーブルや列には、RLSに加えて `authenticated` へのGRANTを明示する。ないと権限エラー（42501）になる。
 - マイグレーションは `npx supabase db push --remote --dry-run` で接続先が `reply-pocket` であることを確かめ、承認を得てから適用する。
+
+## デプロイ
+
+- VercelはGitHubと連携しており、`main` へのプッシュは本番への反映になる。プッシュの前に承認を得る。
+- Vercelの環境変数は `NEXT_PUBLIC_SUPABASE_URL` と `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` の2つだけ（本番用）。
+- `vercel link` は `.env.local` を書き換えることがある。このフォルダーでは実行せず、別に取得した複製で行う。
 
 ## 設計上の制約
 
