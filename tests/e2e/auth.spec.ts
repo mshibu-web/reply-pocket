@@ -62,8 +62,12 @@ test("ログイン・再読み込み・ログアウト・別の利用者への�
 
 // 実行するたびにアカウントが増えるため、E2E_SIGNUP_EMAIL を指定したときだけ実行する。
 test("新規登録すると、そのままログインできる", async ({ page }, info) => {
-  const email = process.env.E2E_SIGNUP_EMAIL;
-  test.skip(!email || info.project.name !== "pc", "新規登録は指定時のみ");
+  // PC幅とスマホ幅で、別のアドレス（名前-pc@… と 名前-mobile@…）を使う。
+  const email = process.env.E2E_SIGNUP_EMAIL?.replace(
+    "@",
+    `-${info.project.name}@`,
+  );
+  test.skip(!email, "新規登録は指定時のみ");
   const password = crypto.randomUUID();
 
   await page.goto("/signup");
