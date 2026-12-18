@@ -110,7 +110,7 @@ export function TemplateForm({ template, categories }: Props) {
     <form
       onSubmit={handleSubmit}
       noValidate
-      className={`${cardStyles} flex flex-col gap-4`}
+      className={`${cardStyles} flex flex-col gap-3 md:gap-4`}
     >
       <Field id={`${id}-title`} label="タイトル" error={errors.title}>
         <input
@@ -162,10 +162,10 @@ export function TemplateForm({ template, categories }: Props) {
           }}
           value={body}
           onChange={(event) => changeBody(event.target.value)}
-          rows={12}
+          rows={8}
           aria-invalid={Boolean(errors.body)}
           aria-describedby={`${id}-body-error`}
-          className={`${inputStyles} leading-relaxed`}
+          className={`${inputStyles} leading-relaxed md:min-h-72`}
         />
       </Field>
       <VariableSettings
@@ -176,7 +176,7 @@ export function TemplateForm({ template, categories }: Props) {
       />
       {body.trim() !== "" && (
         <details>
-          <summary className="min-h-11 cursor-pointer py-2.5 font-medium">
+          <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-medium md:text-base">
             部分コピーの区切りを調整する
           </summary>
           <BlockEditor
@@ -196,7 +196,7 @@ export function TemplateForm({ template, categories }: Props) {
       <p role="alert" className="text-danger text-sm">
         {errors.form}
       </p>
-      <div className="flex gap-3">
+      <div className="flex gap-2 md:gap-3">
         <Link href={returnTo} className={`${buttonStyles.secondary} flex-1`}>
           キャンセル
         </Link>

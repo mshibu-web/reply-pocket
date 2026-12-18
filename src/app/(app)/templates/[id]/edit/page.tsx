@@ -14,7 +14,7 @@ type Props = PageProps<"/templates/[id]/edit">;
 export default function EditTemplatePage({ params }: Props) {
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="mb-4 text-xl font-bold">定型文を編集</h1>
+      <h1 className="mb-3 text-lg font-bold md:mb-4 md:text-xl">定型文を編集</h1>
       <Suspense fallback={<Loading />}>
         <Form params={params} />
       </Suspense>

@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "新規登録" };
 export default function NewTemplatePage() {
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="mb-4 text-xl font-bold">定型文を登録</h1>
+      <h1 className="mb-3 text-lg font-bold md:mb-4 md:text-xl">定型文を登録</h1>
       <Suspense fallback={<Loading />}>
         <Form />
       </Suspense>

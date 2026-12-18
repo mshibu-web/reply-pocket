@@ -15,6 +15,11 @@
   --font-sans: var(--font-noto-sans-jp), sans-serif;
 }
 
+/* スマホの下のナビゲーションの高さ（端末の操作バーの分は含まない） */
+:root {
+  --nav-height: 3.5rem;
+}
+
 body {
   background: var(--color-page);
   color: var(--color-ink);

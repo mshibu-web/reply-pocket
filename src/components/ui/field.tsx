@@ -11,8 +11,8 @@ type Props = {
 
 export function Field({ id, label, error, hint, children }: Props) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="font-medium">
+    <div className="flex flex-col gap-1 md:gap-1.5">
+      <label htmlFor={id} className="text-sm font-medium md:text-base">
         {label}
       </label>
       {children}

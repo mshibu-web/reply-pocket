@@ -37,8 +37,10 @@ export function VariableSettings({
           className="accent-ink-sub mt-0.5 size-5 shrink-0"
         />
         <span>
-          <span className="block font-medium">名前や金額を差し替えて使う</span>
-          <span className="text-ink-sub text-sm">
+          <span className="block text-sm font-medium md:text-base">
+            名前や金額を差し替えて使う
+          </span>
+          <span className="text-ink-sub text-xs md:text-sm">
             相手ごとに変わる部分だけを入力して、同じ文章を使い回せます。
           </span>
         </span>

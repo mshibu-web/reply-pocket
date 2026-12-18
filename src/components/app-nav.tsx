@@ -32,14 +32,14 @@ export function NavLinks({ pathname }: { pathname?: string }) {
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-16 flex-col items-center justify-center gap-0.5 text-xs md:min-h-11 md:flex-row md:gap-2 md:rounded-xl md:px-4 md:text-sm ${
+                className={`flex min-h-(--nav-height) flex-col items-center justify-center gap-0.5 text-[11px] md:min-h-11 md:flex-row md:gap-2 md:rounded-xl md:px-4 md:text-sm ${
                   active ? "bg-sub text-ink-sub font-bold" : ""
                 }`}
               >
                 <svg
                   viewBox="0 0 24 24"
                   aria-hidden="true"
-                  className="size-6 fill-none stroke-current stroke-2 md:size-5"
+                  className="size-5 fill-none stroke-current stroke-2 md:size-5"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 >

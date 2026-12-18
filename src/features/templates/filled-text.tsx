@@ -53,7 +53,7 @@ export function FilledPreview({
   }, []);
 
   return (
-    <section aria-label={label} className="bg-page rounded-xl p-3">
+    <section aria-label={label} className="bg-page rounded-xl px-3 py-2 md:p-3">
       <div className="text-ink-sub flex items-baseline justify-between gap-2">
         <h2 className="text-sm font-bold">{label}</h2>
         {hasMore && (
@@ -68,7 +68,9 @@ export function FilledPreview({
         onScroll={checkMore}
         data-testid="preview-text"
         className={`overflow-y-auto overscroll-contain break-words whitespace-pre-wrap ${
-          compact ? "mt-1 max-h-[min(10rem,25dvh)] text-sm" : "mt-2 max-h-72"
+          compact
+            ? "mt-1 max-h-[min(10rem,25dvh)] text-sm"
+            : "mt-1 max-h-60 text-[15px] md:mt-2 md:max-h-72 md:text-base"
         }`}
       >
         <span ref={textRef} className="block">

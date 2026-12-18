@@ -97,7 +97,7 @@ export function TemplateList({ templates, categories }: Props) {
     <div className="flex gap-6">
       <CategorySidebar {...filterProps} />
       <div className="min-w-0 flex-1">
-        <div className="mb-4 flex flex-col gap-3">
+        <div className="mb-2 flex flex-col gap-2 md:mb-4 md:gap-3">
           <input
             type="search"
             aria-label="キーワードで検索"
@@ -110,7 +110,7 @@ export function TemplateList({ templates, categories }: Props) {
           <div
             role="group"
             aria-label="表示する定型文"
-            className="bg-card flex rounded-xl p-1 shadow-sm"
+            className="bg-card flex rounded-xl p-0.5 shadow-sm md:p-1"
           >
             {VIEWS.map(({ value, label }) => (
               <button
@@ -118,7 +118,7 @@ export function TemplateList({ templates, categories }: Props) {
                 type="button"
                 aria-pressed={view === value}
                 onClick={() => setView(value)}
-                className={`min-h-11 flex-1 rounded-lg px-1 text-sm ${
+                className={`min-h-10 flex-1 rounded-lg px-1 text-sm md:min-h-11 ${
                   view === value ? "bg-sub text-ink-sub font-bold" : ""
                 }`}
               >
@@ -130,7 +130,7 @@ export function TemplateList({ templates, categories }: Props) {
         <p
           role="status"
           data-testid="result-count"
-          className="text-ink-sub mb-3 text-sm"
+          className="text-ink-sub mb-1.5 text-xs md:mb-3 md:text-sm"
         >
           {visible.length}件
         </p>
@@ -141,13 +141,13 @@ export function TemplateList({ templates, categories }: Props) {
               : VIEWS.find((item) => item.value === view)?.empty}
           </p>
         )}
-        <ul className="grid gap-3 lg:grid-cols-2">
+        <ul className="grid gap-2 md:gap-3 lg:grid-cols-2">
           {visible.map((template) => (
             <li
               key={template.id}
               className={`${cardStyles} relative flex flex-col`}
             >
-              <div className="absolute top-2 right-2 flex">
+              <div className="absolute top-0.5 right-0.5 flex md:top-2 md:right-2">
                 <FavoriteButton template={template} />
                 <CardMenu
                   template={template}
@@ -160,13 +160,17 @@ export function TemplateList({ templates, categories }: Props) {
                 href={`/templates/${template.id}`}
                 className="flex-1 rounded-lg"
               >
-                <div className="pr-20">
-                  <h2 className="font-bold break-words">{template.title}</h2>
-                  <p className={`${tagStyles} mt-1.5`}>
+                {/* タグはタイトルの後ろに並べ、入りきらないときだけ次の行に送る。 */}
+                <div className="flex min-h-7 flex-wrap items-center gap-x-1.5 gap-y-1 pr-20">
+                  <h2 className="min-w-0 text-[15px] leading-snug font-bold break-words md:text-base">
+                    {template.title}
+                  </h2>
+                  <span className={tagStyles}>
                     {categoryLabel(categories, template.categoryId) ?? "未分類"}
-                  </p>
+                  </span>
                 </div>
-                <p className="mt-2 line-clamp-3 text-sm break-words whitespace-pre-wrap">
+                {/* 改行や空行でカードが大きくならないよう、1つの段落にまとめて2行までにする。 */}
+                <p className="text-ink-sub mt-1 line-clamp-2 text-sm leading-5 break-words">
                   {template.body}
                 </p>
               </Link>
@@ -174,7 +178,7 @@ export function TemplateList({ templates, categories }: Props) {
                 <Link
                   href={`/templates/${template.id}`}
                   aria-label={`「${template.title}」に入力してコピー`}
-                  className={`${buttonStyles.secondary} mt-3 w-full`}
+                  className={`${buttonStyles.secondary} mt-2 w-full md:mt-3`}
                 >
                   入力してコピー
                 </Link>
@@ -189,7 +193,7 @@ export function TemplateList({ templates, categories }: Props) {
                       "全文をコピーしました",
                     )
                   }
-                  className={`${buttonStyles.primary} mt-3 w-full`}
+                  className={`${buttonStyles.primary} mt-2 w-full md:mt-3`}
                 >
                   全文コピー
                 </button>

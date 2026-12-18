@@ -10,8 +10,8 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
     <ToastProvider>
       <CopyProvider>
         <RefreshOnReturn />
-        <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 pt-5 pb-3 sm:px-6">
-          <Link href="/" className="text-xl font-bold">
+        <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-3 pt-3 pb-2 sm:px-6 md:pt-5 md:pb-3">
+          <Link href="/" className="text-lg font-bold md:text-xl">
             Reply Pocket
           </Link>
           <Suspense fallback={<NavLinks />}>
@@ -19,7 +19,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           </Suspense>
         </header>
         {/* スマホでは、下のナビゲーションに隠れない余白を取る。 */}
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-28 sm:px-6 md:pb-12">
+        <main className="mx-auto w-full max-w-5xl flex-1 px-3 pb-[calc(var(--nav-height)+env(safe-area-inset-bottom)+2rem)] sm:px-6 md:pb-12">
           {children}
         </main>
       </CopyProvider>
