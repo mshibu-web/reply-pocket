@@ -13,12 +13,14 @@ export type Template = {
   isFavorite: boolean;
   lastUsedAt: string | null;
   variablesEnabled: boolean;
+  /** 名前の後ろに付ける敬称。空文字は「なし」。 */
+  honorific: string;
   /** 手動の区切り（行の番号）。nullなら空行で自動分割する。 */
   blockBreaks: number[] | null;
 };
 
 const COLUMNS =
-  "id, title, body, category_id, is_favorite, last_used_at, variables_enabled, block_breaks";
+  "id, title, body, category_id, is_favorite, last_used_at, variables_enabled, honorific, block_breaks";
 // APIが1回に返す件数の上限（supabase/config.jsonc の max_rows と同じ）。
 const PAGE_SIZE = 1000;
 
@@ -31,6 +33,7 @@ type Row = Pick<
   | "is_favorite"
   | "last_used_at"
   | "variables_enabled"
+  | "honorific"
   | "block_breaks"
 >;
 
@@ -42,6 +45,7 @@ const toTemplate = (row: Row): Template => ({
   isFavorite: row.is_favorite,
   lastUsedAt: row.last_used_at,
   variablesEnabled: row.variables_enabled,
+  honorific: row.honorific,
   blockBreaks: row.block_breaks,
 });
 

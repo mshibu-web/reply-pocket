@@ -59,6 +59,7 @@ export type Database = {
           body: string
           category_id: string | null
           created_at: string
+          honorific: string
           id: string
           is_favorite: boolean
           last_used_at: string | null
@@ -73,6 +74,7 @@ export type Database = {
           body: string
           category_id?: string | null
           created_at?: string
+          honorific?: string
           id?: string
           is_favorite?: boolean
           last_used_at?: string | null
@@ -86,6 +88,7 @@ export type Database = {
           body?: string
           category_id?: string | null
           created_at?: string
+          honorific?: string
           id?: string
           is_favorite?: boolean
           last_used_at?: string | null

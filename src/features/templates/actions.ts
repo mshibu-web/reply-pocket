@@ -36,6 +36,7 @@ export async function saveTemplate(
     body: parsed.data.body,
     category_id: parsed.data.categoryId,
     variables_enabled: parsed.data.variablesEnabled,
+    honorific: parsed.data.honorific,
     block_breaks: parsed.data.blockBreaks,
   };
   const supabase = await createSessionClient();
@@ -137,6 +138,7 @@ export async function duplicateTemplate(id: string): Promise<string | null> {
       body: source.body,
       category_id: source.categoryId,
       variables_enabled: source.variablesEnabled,
+      honorific: source.honorific,
       block_breaks: source.blockBreaks,
     })
     .select("id")

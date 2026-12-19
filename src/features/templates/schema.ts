@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { countCharacters, normalizeNewlines } from "@/domain/text";
+import { DEFAULT_HONORIFIC, HONORIFICS } from "@/domain/variables";
 
 export const TITLE_MAX = 100;
 export const BODY_MAX = 5000;
@@ -24,6 +25,8 @@ export const templateSchema = z.object({
     }),
   categoryId: z.uuid("カテゴリーを選び直してください。").nullable(),
   variablesEnabled: z.boolean().default(false),
+  /** 名前の後ろに付ける敬称。空文字は「なし」。 */
+  honorific: z.enum(HONORIFICS).default(DEFAULT_HONORIFIC),
   /** 手動の区切り（行の番号）。nullなら空行で自動分割する。 */
   blockBreaks: z
     .array(z.int().min(0).max(BODY_MAX))

@@ -8,12 +8,12 @@ import { moveItem } from "./order";
 import { STARTERS } from "./starter-templates";
 import { arrangeTemplates } from "./template-view";
 import {
-  addHonorific,
   applyVariables,
   COMMON_VARIABLES,
   extractVariables,
   fillVariables,
-  honorificAfter,
+  moveHonorificToSetting,
+  writtenHonorific,
   sampleValues,
 } from "./variables";
 
@@ -51,7 +51,7 @@ describe("変数", () => {
   });
   test("入力内容に置き換え、未入力は空にする", () => {
     const values = new Map([["名前", "山田様"]]);
-    expect(applyVariables("{名前}へ｛金額｝円、{名前}", values)).toBe(
+    expect(applyVariables("{名前}へ｛金額｝円、{名前}", values, "様")).toBe(
       "山田様へ円、山田様",
     );
   });
@@ -66,50 +66,79 @@ describe("変数", () => {
 });
 
 describe("差し替えの案内", () => {
-  test("名前のボタンだけが、敬称つきで本文に入る", () => {
+  test("ボタンで本文に入るのは項目だけ（敬称は設定で付ける）", () => {
     expect(COMMON_VARIABLES.map((item) => item.insert)).toEqual([
-      "{名前}様",
+      "{名前}",
       "{金額}",
       "{日付}",
       "{商品名}",
     ]);
   });
   test("見本の値で完成イメージを作り、見本のない項目は〇〇にする", () => {
-    const body = "{名前}様\n{住所}へ{金額}円";
-    expect(applyVariables(body, sampleValues(extractVariables(body)))).toBe(
+    const body = "{名前}\n{住所}へ{金額}円";
+    expect(applyVariables(body, sampleValues(extractVariables(body)), "様")).toBe(
       "山田様\n〇〇へ1,500円",
     );
   });
-  test("差し替えた部分だけに印を付ける", () => {
-    expect(fillVariables("{名前}様😊{金額}", new Map([["名前", "山田"]]))).toEqual(
-      [
-        { text: "山田", variable: "名前" },
-        { text: "様😊", variable: null },
-      ],
-    );
-  });
-  test("すぐ後ろの敬称を見つける", () => {
-    expect(honorificAfter("{名前}様\n", "名前")).toBe("様");
-    expect(honorificAfter("｛ 名前 ｝ちゃんへ", "名前")).toBe("ちゃん");
-    expect(honorificAfter("{名前}\n様", "名前")).toBeNull();
-    expect(honorificAfter("{お客}様子", "お客")).toBeNull();
-    expect(honorificAfter("{金額}円", "金額")).toBeNull();
-  });
-  test("敬称のない箇所が混ざるときは、敬称なしとして扱う", () => {
-    expect(honorificAfter("{名前}様、{名前}", "名前")).toBeNull();
-    expect(honorificAfter("{名前}様、{名前}さん", "名前")).toBe("様");
+  test("差し替えた部分（敬称を含む）だけに印を付ける", () => {
+    expect(
+      fillVariables("{名前}😊{金額}", new Map([["名前", "山田"]]), "さん"),
+    ).toEqual([
+      { text: "山田さん", variable: "名前" },
+      { text: "😊", variable: null },
+    ]);
   });
 });
 
-describe("敬称をあとから足す", () => {
-  test("敬称のない箇所にだけ「様」を足す", () => {
-    expect(addHonorific("{名前}\nこんにちは", "名前")).toBe("{名前}様\nこんにちは");
-    expect(addHonorific("{名前}さん、{名前}へ｛名前｝", "名前")).toBe(
-      "{名前}さん、{名前}様へ｛名前｝様",
+describe("敬称", () => {
+  const name = (value: string) => new Map([["名前", value]]);
+  test("人の名前にだけ、設定の敬称を付ける", () => {
+    expect(applyVariables("{名前}へ{金額}円", new Map([["名前", "山田"], ["金額", "800"]]), "様")).toBe(
+      "山田様へ800円",
+    );
+    expect(applyVariables("{お客様の氏名}、{宛名}", new Map([["お客様の氏名", "佐藤"], ["宛名", "鈴木"]]), "殿")).toBe(
+      "佐藤殿、鈴木殿",
+    );
+    expect(applyVariables("{名前}へ", name("山田"), "")).toBe("山田へ");
+  });
+  test("未入力なら敬称も付けない", () => {
+    expect(applyVariables("{名前}\nこんにちは", new Map(), "様")).toBe("\nこんにちは");
+  });
+  test("入力に敬称があれば付けない（様様にしない）", () => {
+    expect(applyVariables("{名前}へ", name("山田様"), "様")).toBe("山田様へ");
+    expect(applyVariables("{名前}へ", name("山田さん "), "様")).toBe("山田さん へ");
+  });
+  test("以前の定型文：本文の「{名前}様」には付けず、入力の敬称も重ねない", () => {
+    expect(applyVariables("{名前}様\n", name("山田"), "様")).toBe("山田様\n");
+    expect(applyVariables("{名前}様\n", name("山田様"), "様")).toBe("山田様\n");
+    expect(applyVariables("{名前}さん、{名前}", name("山田"), "様")).toBe("山田さん、山田様");
+    // 「様子」は敬称ではない
+    expect(applyVariables("{名前}様子", name("山田"), "様")).toBe("山田様様子");
+  });
+  test("プレビューとコピーは同じ文章になる", () => {
+    const body = "{名前}様、{名前}\n{金額}円";
+    const values = new Map([["名前", "山田様"], ["金額", "1,500"]]);
+    expect(fillVariables(body, values, "さん").map((part) => part.text).join("")).toBe(
+      applyVariables(body, values, "さん"),
     );
   });
-  test("ほかの項目と、すでに敬称がある箇所は変えない", () => {
-    expect(addHonorific("{金額}円 {名前}様", "名前")).toBe("{金額}円 {名前}様");
+  test("本文に書かれた敬称を見つける", () => {
+    expect(writtenHonorific("{金額}円 ｛ 名前 ｝ちゃんへ")).toBe("ちゃん");
+    expect(writtenHonorific("{名前}\n様")).toBeNull();
+    expect(writtenHonorific("{金額}様")).toBeNull();
+  });
+  test("編集画面：そろった敬称は本文から設定に移し、文章は変わらない", () => {
+    const old = "{名前}様\nこんにちは{金額}様、{名前}様";
+    const moved = moveHonorificToSetting(old, "様");
+    expect(moved).toEqual({ body: "{名前}\nこんにちは{金額}様、{名前}", honorific: "様" });
+    expect(moveHonorificToSetting("{名前}さん", "様")).toEqual({ body: "{名前}", honorific: "さん" });
+    const values = new Map([["名前", "山田"], ["金額", "1"]]);
+    expect(applyVariables(moved.body, values, moved.honorific)).toBe(applyVariables(old, values, "様"));
+  });
+  test("編集画面：敬称がない・そろっていないときは、そのまま", () => {
+    for (const body of ["{名前}", "{名前}様、{名前}", "{名前}様、{名前}さん", "{名前}君", "金額だけ{金額}"]) {
+      expect(moveHonorificToSetting(body, "様")).toEqual({ body, honorific: "様" });
+    }
   });
 });
 

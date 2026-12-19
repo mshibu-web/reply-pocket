@@ -87,12 +87,13 @@ test("変数の入力と、変数を反映したコピー", async ({ page }) => 
 
   // 入力がリアルタイムで反映され、未入力の項目は知らせる
   await expect(field(page, "名前")).toBeVisible();
-  await field(page, "名前").fill("山田様");
+  // 名前だけを入力すれば、既定の「様」が付く
+  await expect(page.getByText("「様」は自動で付きます")).toBeVisible();
+  await expect(page.getByText(/敬称も一緒に/)).toHaveCount(0);
+  await field(page, "名前").fill("山田");
   await expect(
     page.getByText("未入力：金額（空欄のままコピーされます）"),
   ).toBeVisible();
-  // 以前の定型文には敬称を足さず、一緒に入力するよう案内する
-  await expect(page.getByText(/敬称も一緒に入力/)).toBeVisible();
   await expect(page.getByRole("button", { name: /山田様/ })).toBeVisible();
   await page.getByRole("button", { name: "全文コピー", exact: true }).click();
   await expect
@@ -285,22 +286,35 @@ test("戻るボタン：1つ上の画面へ戻り、保存していない変更�
   await expect(page).toHaveURL("/settings");
 });
 
-test("以前の定型文の「{名前}」に、ボタンで「様」を付けられる", async ({
+test("以前の「{名前}様」の定型文：様様にならず、編集すると敬称の設定に移る", async ({
   page,
 }) => {
-  const title = `${run} 敬称なし`;
-  await create(page, title, "{名前}\nこんにちは");
+  const title = `${run} 以前の敬称`;
+  await create(page, title, "{名前}様\nこんにちは");
   await open(page, title);
   await page.getByRole("link", { name: "編集" }).click();
   await field(page, TOGGLE).check();
-  // 自動では足さない
-  await expect(field(page, "本文")).toHaveValue("{名前}\nこんにちは");
-  await page.getByRole("button", { name: "「様」を付ける" }).click();
-  await expect(field(page, "本文")).toHaveValue("{名前}様\nこんにちは");
-  await expect(page.getByRole("button", { name: "「様」を付ける" })).toHaveCount(0);
   await page.getByRole("button", { name: "保存する" }).click();
-  await field(page, "名前").fill("山田");
-  await expect(region(page, "全文のプレビュー")).toContainText("山田様");
+  await expect(page).not.toHaveURL(/\/edit$/);
+
+  // 本文の「様」を使い、設定の「様」は重ねない。入力に「様」があっても重ねない
+  const preview = region(page, "全文のプレビュー");
+  await field(page, "名前").fill("山田様");
+  await expect.poll(() => preview.getByTestId("preview-text").textContent()).toBe(
+    "山田様\nこんにちは",
+  );
+  await page.getByRole("button", { name: "全文コピー", exact: true }).click();
+  await expect.poll(() => clipboard(page)).toBe("山田様\nこんにちは");
+
+  // 編集画面では、本文の「様」が敬称の設定に移る（できあがる文章は同じ）
+  await page.getByRole("link", { name: "編集" }).click();
+  await expect(field(page, "本文")).toHaveValue("{名前}\nこんにちは");
+  await expect(field(page, "名前の後ろに付ける敬称")).toHaveValue("様");
+  await expect(region(page, "完成イメージ")).toContainText("山田様");
+  // 何も変えずに戻るときは、確認を出さない
+  await page.getByRole("button", { name: "戻る", exact: true }).filter({ visible: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page).not.toHaveURL(/\/edit$/);
 });
 
 test("差し替え項目の追加・完成イメージ・敬称の案内", async ({ page }) => {
@@ -326,7 +340,7 @@ test("差し替え項目の追加・完成イメージ・敬称の案内", async
   await addName.click();
   await expect(body).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(body).toHaveValue("{名前}様\nお世話になります。\n代金は円です。");
+  await expect(body).toHaveValue("{名前}\nお世話になります。\n代金は円です。");
   await body.evaluate((el: HTMLTextAreaElement) => {
     const at = el.value.indexOf("円");
     el.setSelectionRange(at, at);
@@ -334,6 +348,11 @@ test("差し替え項目の追加・完成イメージ・敬称の案内", async
   await page.getByRole("button", { name: "金額を本文に入れる" }).click();
   await expect(sample).toContainText("山田様");
   await expect(sample).toContainText("代金は1,500円です。");
+  // 敬称は定型文ごとに変えられ、完成イメージにすぐ反映する
+  const honorific = field(page, "名前の後ろに付ける敬称");
+  await expect(honorific).toHaveValue("様");
+  await honorific.selectOption("さん");
+  await expect(sample).toContainText("山田さん");
 
   await field(page, TOGGLE).uncheck();
   await expect(sample).toHaveCount(0);
@@ -343,26 +362,35 @@ test("差し替え項目の追加・完成イメージ・敬称の案内", async
   await open(page, title);
 
   const preview = region(page, "全文のプレビュー");
-  await expect(page.getByText(/「様」だけが残ります/)).toBeVisible();
-  await expect(page.getByText(/名前だけで大丈夫です/)).toBeVisible();
-  await field(page, "名前").fill("佐藤様");
-  await expect(page.getByText(/「様」が重なっています/)).toBeVisible();
+  // 保存した敬称で案内し、未入力なら敬称も付けない
+  await expect(page.getByText("「さん」は自動で付きます")).toBeVisible();
+  await expect(page.getByText(/未入力：名前、金額（空欄のままコピーされます）/)).toBeVisible();
+  // 入力に敬称があれば重ねない
+  await field(page, "名前").fill("佐藤さん");
+  await expect(preview).toContainText("佐藤さん\n");
+  await expect(preview).not.toContainText("さんさん");
   await field(page, "名前").fill("佐藤");
   await field(page, "金額").fill("800");
-  await expect(preview).toContainText("佐藤様");
   await expect(preview).toContainText("代金は800円です。");
+  await expect.poll(() => preview.getByTestId("preview-text").textContent()).toBe(
+    "佐藤さん\nお世話になります。\n代金は800円です。",
+  );
   await page.getByRole("button", { name: "全文コピー", exact: true }).click();
   await expect
     .poll(() => clipboard(page))
-    .toBe("佐藤様\nお世話になります。\n代金は800円です。");
+    .toBe("佐藤さん\nお世話になります。\n代金は800円です。");
 
-  // 敬称は本文の一部なので変えられ、編集画面をまだ触っていなければ末尾に入る
+  // 敬称を「なし」にできる。編集画面をまだ触っていなければ、ボタンの項目は末尾に入る
   await page.getByRole("link", { name: "編集" }).click();
+  await expect(honorific).toHaveValue("さん");
   await page.getByRole("button", { name: "日付を本文に入れる" }).click();
   await expect(body).toHaveValue(/です。\{日付\}$/);
-  await body.fill("{名前}さん、こんにちは");
+  await honorific.selectOption("");
   await page.getByRole("button", { name: "保存する" }).click();
-  await expect(page.getByText(/本文に「さん」が入っているので/)).toBeVisible();
+  await expect(page).not.toHaveURL(/\/edit$/);
+  await field(page, "名前").fill("佐藤");
+  await expect(preview).toContainText("佐藤\nお世話になります。");
+  await expect(page.getByText(/は自動で付きます/)).toHaveCount(0);
 
   // OFFにすると、使用時の入力欄とプレビューも出ない
   await page.getByRole("link", { name: "編集" }).click();

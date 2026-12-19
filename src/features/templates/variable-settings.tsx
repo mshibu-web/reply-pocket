@@ -1,9 +1,11 @@
+import { inputStyles } from "@/components/ui/styles";
 import {
   COMMON_VARIABLES,
   extractVariables,
-  honorificAfter,
-  isPersonName,
+  HONORIFICS,
+  hasPersonName,
   sampleValues,
+  writtenHonorific,
 } from "@/domain/variables";
 import { FilledPreview } from "./filled-text";
 
@@ -13,8 +15,9 @@ type Props = {
   onEnabledChange: (enabled: boolean) => void;
   /** 本文のカーソルの位置に文字を入れる。 */
   onInsert: (text: string) => void;
-  /** 敬称のない名前の後ろに「様」を足す。 */
-  onAddHonorific: (name: string) => void;
+  /** 名前の後ろに付ける敬称。空文字は「なし」。 */
+  honorific: string;
+  onHonorificChange: (honorific: string) => void;
 };
 
 /** 登録・編集画面の「名前や金額を差し替えて使う」の設定。 */
@@ -23,16 +26,13 @@ export function VariableSettings({
   enabled,
   onEnabledChange,
   onInsert,
-  onAddHonorific,
+  honorific,
+  onHonorificChange,
 }: Props) {
   const names = extractVariables(body);
-  const honorific = names
-    .map((name) => honorificAfter(body, name))
-    .find((item) => item !== null);
-  // 以前の定型文は「{名前}」だけのことがあるため、押したときだけ敬称を足す（自動では足さない）。
-  const withoutHonorific = names.find(
-    (name) => isPersonName(name) && honorificAfter(body, name) === null,
-  );
+  const person = hasPersonName(body);
+  // 本文に書いた敬称（「{名前}様」）は、その箇所ではそのまま使い、設定の敬称は付けない。
+  const written = writtenHonorific(body);
 
   return (
     <div className="flex flex-col gap-2 md:gap-3">
@@ -72,24 +72,35 @@ export function VariableSettings({
                 </button>
               ))}
             </div>
-            <p className="text-ink-sub mt-1.5 text-[11px] md:mt-2 md:text-sm">
-              {honorific
-                ? `「${honorific}」は本文の一部です。別の敬称に変えたり、消したりできます。`
-                : "ほかの項目は、本文に{住所}のように書くと使えます。"}
-            </p>
-            {withoutHonorific && (
-              <div className="bg-page mt-1.5 flex items-center justify-between gap-2 rounded-lg py-0.5 pr-0.5 pl-2.5">
-                <p className="text-ink-sub text-[11px] md:text-sm">
-                  「{withoutHonorific}」の後ろに敬称がありません。
+            {person ? (
+              <div className="mt-1.5 md:mt-2">
+                <label className="flex items-center gap-2">
+                  <span className="shrink-0 text-xs font-bold md:text-sm">
+                    名前に付ける敬称
+                  </span>
+                  <select
+                    aria-label="名前の後ろに付ける敬称"
+                    value={honorific}
+                    onChange={(event) => onHonorificChange(event.target.value)}
+                    className={`${inputStyles.replace("w-full", "")} w-28 md:w-36`}
+                  >
+                    {HONORIFICS.map((item) => (
+                      <option key={item} value={item}>
+                        {item || "なし"}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <p className="text-ink-sub mt-0.5 text-[11px] md:text-sm">
+                  {written
+                    ? `本文で「{名前}${written}」と書いた箇所は、本文の「${written}」を使います。`
+                    : "使うときは名前だけを入力すれば、敬称が自動で付きます。"}
                 </p>
-                <button
-                  type="button"
-                  onClick={() => onAddHonorific(withoutHonorific)}
-                  className="border-line bg-card min-h-9 shrink-0 rounded-lg border px-2.5 text-xs font-bold md:text-sm"
-                >
-                  「様」を付ける
-                </button>
               </div>
+            ) : (
+              <p className="text-ink-sub mt-1.5 text-[11px] md:mt-2 md:text-sm">
+                ほかの項目は、本文に{"{住所}"}のように書くと使えます。
+              </p>
             )}
           </div>
           {names.length > 0 && (
@@ -98,6 +109,7 @@ export function VariableSettings({
               note="色の付いた部分は見本です。コピーするときに入力した内容に変わります。"
               text={body}
               values={sampleValues(names)}
+              honorific={honorific}
             />
           )}
         </>

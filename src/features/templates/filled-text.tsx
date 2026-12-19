@@ -7,12 +7,14 @@ type Props = {
   text: string;
   /** 差し替える内容。nullなら、{ } を含む文章も原文のまま表示する。 */
   values: ReadonlyMap<string, string> | null;
+  /** 名前の後ろに付ける敬称。 */
+  honorific?: string;
 };
 
 /** 差し替えた部分に色を付けて、文章を表示する。何も残らないときは空欄と示す。 */
-export function FilledText({ text, values }: Props) {
+export function FilledText({ text, values, honorific }: Props) {
   const parts = values
-    ? fillVariables(text, values)
+    ? fillVariables(text, values, honorific)
     : [{ text, variable: null }];
   if (parts.every((part) => part.text.trim() === "")) {
     return <span className="text-ink-sub text-sm">（空欄）</span>;

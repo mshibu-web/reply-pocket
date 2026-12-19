@@ -34,7 +34,11 @@ export function TemplateDetail({ template, categoryName }: Props) {
   // プレビューとコピーで同じ文章を使い、内容がずれないようにする。
   const selectedText = joinBlocks(body, blocks, selected);
   const copy = (text: string, message: string) =>
-    copyTemplate(id, filling ? applyVariables(text, filling) : text, message);
+    copyTemplate(
+      id,
+      filling ? applyVariables(text, filling, template.honorific) : text,
+      message,
+    );
 
   function handleDuplicate() {
     startDuplicate(async () => {
@@ -68,6 +72,7 @@ export function TemplateDetail({ template, categoryName }: Props) {
           <div className="mt-2 flex flex-col gap-2 md:mt-4 md:gap-3">
             <VariableInputs
               body={body}
+              honorific={template.honorific}
               names={variables}
               values={values}
               onChange={setValues}
@@ -76,6 +81,7 @@ export function TemplateDetail({ template, categoryName }: Props) {
               label="全文のプレビュー"
               text={body}
               values={filling}
+              honorific={template.honorific}
             />
           </div>
         )}
@@ -122,7 +128,11 @@ export function TemplateDetail({ template, categoryName }: Props) {
                     {active && "✓"}
                   </span>
                   <span className="min-w-0 break-words whitespace-pre-wrap">
-                    <FilledText text={block.text} values={filling} />
+                    <FilledText
+                      text={block.text}
+                      values={filling}
+                      honorific={template.honorific}
+                    />
                   </span>
                 </button>
                 <button
@@ -145,6 +155,7 @@ export function TemplateDetail({ template, categoryName }: Props) {
             label="コピーされる文章"
             text={selectedText}
             values={filling}
+            honorific={template.honorific}
             compact
           />
           <div className="flex gap-3">

@@ -16,21 +16,34 @@ import { useUnsavedChanges } from "@/components/leave-guard";
 import { useToast } from "@/components/ui/toast";
 import type { Category } from "@/domain/categories";
 import { countCharacters } from "@/domain/text";
-import { addHonorific } from "@/domain/variables";
+import {
+  DEFAULT_HONORIFIC,
+  moveHonorificToSetting,
+} from "@/domain/variables";
 import { CategoryOptions } from "@/features/categories/category-options";
 import { SAVE_FAILED } from "@/lib/action-result";
 import { saveTemplate } from "./actions";
 import { BlockEditor } from "./block-editor";
 import type { Template } from "./queries";
-import { BODY_MAX } from "./schema";
+import { BODY_MAX, type TemplateInput } from "./schema";
 import { VariableSettings } from "./variable-settings";
 
 type Props = { template?: Template; categories: Category[] };
 type Errors = Partial<Record<"title" | "body" | "categoryId" | "form", string>>;
 
 export function TemplateForm({ template, categories }: Props) {
+  // 以前の定型文の「{名前}様」は、本文から敬称の設定に移して表示する（できあがる文章は同じ）。
+  const [start] = useState(() =>
+    template?.variablesEnabled
+      ? moveHonorificToSetting(template.body, template.honorific)
+      : {
+          body: template?.body ?? "",
+          honorific: template?.honorific ?? DEFAULT_HONORIFIC,
+        },
+  );
   const [title, setTitle] = useState(template?.title ?? "");
-  const [body, setBody] = useState(template?.body ?? "");
+  const [body, setBody] = useState(start.body);
+  const [honorific, setHonorific] = useState(start.honorific);
   const [categoryId, setCategoryId] = useState(template?.categoryId ?? "");
   const [variablesEnabled, setVariablesEnabled] = useState(
     template?.variablesEnabled ?? false,
@@ -49,7 +62,8 @@ export function TemplateForm({ template, categories }: Props) {
 
   const initial = {
     title: template?.title ?? "",
-    body: template?.body ?? "",
+    body: start.body,
+    honorific: start.honorific,
     categoryId: template?.categoryId ?? "",
     variablesEnabled: template?.variablesEnabled ?? false,
     blockBreaks: template?.blockBreaks ?? null,
@@ -58,6 +72,7 @@ export function TemplateForm({ template, categories }: Props) {
     !saved &&
     (title !== initial.title ||
       body !== initial.body ||
+      honorific !== initial.honorific ||
       categoryId !== initial.categoryId ||
       variablesEnabled !== initial.variablesEnabled ||
       String(blockBreaks) !== String(initial.blockBreaks));
@@ -96,6 +111,7 @@ export function TemplateForm({ template, categories }: Props) {
           body,
           categoryId: categoryId || null,
           variablesEnabled,
+          honorific: honorific as TemplateInput["honorific"],
           blockBreaks,
         });
         if (result.ok) {
@@ -106,6 +122,7 @@ export function TemplateForm({ template, categories }: Props) {
             setBody("");
             setCategoryId("");
             setVariablesEnabled(false);
+            setHonorific(DEFAULT_HONORIFIC);
             setBlockBreaks(null);
             setBreaksReset(false);
           }
@@ -193,7 +210,8 @@ export function TemplateForm({ template, categories }: Props) {
         enabled={variablesEnabled}
         onEnabledChange={setVariablesEnabled}
         onInsert={insertAtCursor}
-        onAddHonorific={(name) => setBody(addHonorific(body, name))}
+        honorific={honorific}
+        onHonorificChange={setHonorific}
       />
       {body.trim() !== "" && (
         <details>
