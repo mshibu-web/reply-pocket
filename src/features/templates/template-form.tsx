@@ -110,7 +110,7 @@ export function TemplateForm({ template, categories }: Props) {
     <form
       onSubmit={handleSubmit}
       noValidate
-      className={`${cardStyles} flex flex-col gap-3 md:gap-4`}
+      className={`${cardStyles} flex flex-col gap-2.5 md:gap-4`}
     >
       <Field id={`${id}-title`} label="タイトル" error={errors.title}>
         <input
@@ -162,7 +162,7 @@ export function TemplateForm({ template, categories }: Props) {
           }}
           value={body}
           onChange={(event) => changeBody(event.target.value)}
-          rows={8}
+          rows={7}
           aria-invalid={Boolean(errors.body)}
           aria-describedby={`${id}-body-error`}
           className={`${inputStyles} leading-relaxed md:min-h-72`}
@@ -176,7 +176,7 @@ export function TemplateForm({ template, categories }: Props) {
       />
       {body.trim() !== "" && (
         <details>
-          <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-medium md:text-base">
+          <summary className="flex min-h-10 cursor-pointer items-center text-xs font-bold md:min-h-11 md:text-base md:font-medium">
             部分コピーの区切りを調整する
           </summary>
           <BlockEditor
@@ -189,11 +189,11 @@ export function TemplateForm({ template, categories }: Props) {
           />
         </details>
       )}
-      <p role="status" className="text-ink-sub text-sm">
+      <p role="status" className="text-ink-sub text-xs empty:hidden md:text-sm">
         {breaksReset &&
           "本文を変えたため、部分コピーの区切りを自動に戻しました。"}
       </p>
-      <p role="alert" className="text-danger text-sm">
+      <p role="alert" className="text-danger text-xs empty:hidden md:text-sm">
         {errors.form}
       </p>
       <div className="flex gap-2 md:gap-3">

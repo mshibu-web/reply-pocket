@@ -6,17 +6,19 @@ import type { Template } from "./queries";
 
 type Props = {
   template: Pick<Template, "id" | "title">;
+  compact?: boolean;
   duplicating: boolean;
   onDuplicate: () => void;
   onDelete: () => void;
 };
 
 const itemStyles =
-  "hover:bg-page flex min-h-12 w-full items-center px-4 text-left text-sm font-bold disabled:opacity-60";
+  "hover:bg-page flex min-h-11 w-full items-center px-4 text-left text-sm font-bold disabled:opacity-60";
 
 /** ホームのカードの「⋯」。編集・複製・削除をまとめる。 */
 export function CardMenu({
   template: { id, title },
+  compact = false,
   duplicating,
   onDuplicate,
   onDelete,
@@ -53,12 +55,14 @@ export function CardMenu({
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen(!open)}
-        className="text-ink-sub flex size-11 shrink-0 items-center justify-center rounded-full"
+        className={`text-ink-sub flex shrink-0 items-center justify-center rounded-full ${
+        compact ? "h-11 w-8" : "size-11"
+      }`}
       >
         <svg
           viewBox="0 0 24 24"
           aria-hidden="true"
-          className="size-6 fill-current"
+          className="size-[18px] fill-current"
         >
           <circle cx="5" cy="12" r="2" />
           <circle cx="12" cy="12" r="2" />

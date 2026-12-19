@@ -17,7 +17,7 @@
 
 /* スマホの下のナビゲーションの高さ（端末の操作バーの分は含まない） */
 :root {
-  --nav-height: 3.5rem;
+  --nav-height: 3rem;
 }
 
 body {

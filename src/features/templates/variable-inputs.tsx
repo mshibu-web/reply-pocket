@@ -41,15 +41,15 @@ export function VariableInputs({ body, names, values, onChange }: Props) {
   return (
     <section
       aria-label="差し替える内容の入力"
-      className="grid gap-3 sm:grid-cols-2"
+      className="grid grid-cols-2 gap-x-2 gap-y-1.5 md:gap-3"
     >
       {items.map(({ name, value, honorific }, index) => {
         const hint = hintFor(name, value, honorific);
         return (
-          <div key={name} className="flex flex-col gap-1">
+          <div key={name} className="flex min-w-0 flex-col gap-0.5 md:gap-1">
             <label
               htmlFor={`${id}-${index}`}
-              className="text-sm font-medium break-words"
+              className="text-xs font-bold break-words md:text-sm md:font-medium"
             >
               {name}
             </label>
@@ -65,14 +65,14 @@ export function VariableInputs({ body, names, values, onChange }: Props) {
               className={inputStyles}
             />
             {hint && (
-              <p id={`${id}-${index}-hint`} className="text-ink-sub text-sm">
+              <p id={`${id}-${index}-hint`} className="text-ink-sub text-[11px] leading-snug md:text-sm">
                 {hint}
               </p>
             )}
           </div>
         );
       })}
-      <p role="status" className="text-ink-sub text-sm sm:col-span-2">
+      <p role="status" className="text-ink-sub col-span-2 text-[11px] empty:hidden md:text-sm">
         {missing.length > 0 &&
           `未入力：${missing.map((item) => item.name).join("、")}（${
             left

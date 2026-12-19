@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "設定" };
 export default function SettingsPage() {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <h1 className="text-lg font-bold md:text-xl">設定</h1>
+      <h1 className="text-base font-bold md:text-xl">設定</h1>
       <section className={cardStyles}>
         <h2 className="mb-3 font-bold">カテゴリー</h2>
         <Link href="/categories" className={buttonStyles.secondary}>

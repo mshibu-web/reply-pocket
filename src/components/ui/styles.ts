@@ -1,5 +1,5 @@
 const base =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-4 text-center font-bold disabled:opacity-60";
+  "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-4 text-center text-sm font-bold disabled:opacity-60 md:min-h-11 md:text-base";
 
 export const buttonStyles = {
   primary: `${base} bg-main hover:brightness-95`,
@@ -10,9 +10,9 @@ export const buttonStyles = {
 
 // 文字は16px以上にする（iPhoneで入力時に画面が拡大されないため）。
 export const inputStyles =
-  "border-line bg-card min-h-10 w-full rounded-xl border px-3 py-1.5 text-base md:min-h-11 md:py-2";
+  "border-line bg-card min-h-9 w-full rounded-xl border px-3 py-1 text-base md:min-h-11 md:py-2";
 
-export const cardStyles = "bg-card rounded-2xl p-3 shadow-sm sm:p-4 md:p-5";
+export const cardStyles = "bg-card rounded-2xl p-3 shadow-sm md:p-5";
 
 export const tagStyles =
-  "bg-sub text-ink-sub inline-block max-w-full rounded-full px-2.5 py-0.5 text-xs break-words";
+  "bg-sub text-ink-sub inline-block max-w-full rounded-full px-2 py-px text-[10px] leading-4 break-words md:px-2.5 md:py-0.5 md:text-xs";

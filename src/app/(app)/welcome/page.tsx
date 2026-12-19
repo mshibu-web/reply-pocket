@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "例文を選ぶ" };
 export default function WelcomePage() {
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="text-lg font-bold md:text-xl">どんな場面で使いますか？</h1>
+      <h1 className="text-base font-bold md:text-xl">どんな場面で使いますか？</h1>
       <p className="text-ink-sub mt-1 mb-4 text-sm">
         選んだ用途の例文を追加します。あとから自由に編集・削除できます。
       </p>

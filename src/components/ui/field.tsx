@@ -11,13 +11,13 @@ type Props = {
 
 export function Field({ id, label, error, hint, children }: Props) {
   return (
-    <div className="flex flex-col gap-1 md:gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium md:text-base">
+    <div className="flex flex-col gap-0.5 md:gap-1.5">
+      <label htmlFor={id} className="text-xs font-bold md:text-base md:font-medium">
         {label}
       </label>
       {children}
-      {hint && <div className="text-ink-sub text-sm">{hint}</div>}
-      <p id={`${id}-error`} role="alert" className="text-danger text-sm">
+      {hint && <div className="text-ink-sub text-xs md:text-sm">{hint}</div>}
+      <p id={`${id}-error`} role="alert" className="text-danger text-xs empty:hidden md:text-sm">
         {error}
       </p>
     </div>

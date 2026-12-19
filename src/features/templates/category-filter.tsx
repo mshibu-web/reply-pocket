@@ -16,9 +16,9 @@ export function CategorySelect({ categories, value, onChange }: Props) {
       aria-label="カテゴリーで絞り込む"
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      className={`${inputStyles} md:hidden`}
+      className={`${inputStyles} grow basis-36 md:hidden`}
     >
-      <option value="all">すべてのカテゴリー</option>
+      <option value="all">全カテゴリー</option>
       <CategoryOptions categories={categories} />
       <option value="none">未分類</option>
     </select>

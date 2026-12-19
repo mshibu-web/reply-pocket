@@ -55,17 +55,17 @@ export function TemplateDetail({ template, categoryName }: Props) {
   }
 
   return (
-    <article className="flex flex-col gap-3 md:gap-4">
+    <article className="flex flex-col gap-2 md:gap-4">
       <div className={cardStyles}>
-        <div className="flex items-start justify-between gap-2">
-          <h1 className="min-w-0 pt-2 text-lg leading-snug font-bold break-words md:pt-1.5 md:text-xl">
+        <div className="flex items-start justify-between gap-1">
+          <h1 className="min-w-0 pt-2.5 text-base leading-snug font-bold break-words md:pt-1.5 md:text-xl">
             {title}
           </h1>
-          <FavoriteButton template={template} />
+          <FavoriteButton template={template} compact />
         </div>
-        <p className={`${tagStyles} mt-1`}>{categoryName ?? "未分類"}</p>
+        <p className={`${tagStyles} mt-0.5`}>{categoryName ?? "未分類"}</p>
         {variables.length > 0 && (
-          <div className="mt-3 flex flex-col gap-3 md:mt-4">
+          <div className="mt-2 flex flex-col gap-2 md:mt-4 md:gap-3">
             <VariableInputs
               body={body}
               names={variables}
@@ -82,24 +82,24 @@ export function TemplateDetail({ template, categoryName }: Props) {
         <button
           type="button"
           onClick={() => copy(body, "全文をコピーしました")}
-          className={`${buttonStyles.primary} mt-3 w-full md:mt-4`}
+          className={`${buttonStyles.primary} mt-2 w-full md:mt-4`}
         >
           全文コピー
         </button>
       </div>
 
       <section aria-label="部分コピー">
-        <h2 className="font-bold">部分コピー</h2>
-        <p className="text-ink-sub mt-0.5 mb-2 text-xs md:mt-1 md:mb-3 md:text-sm">
+        <h2 className="text-sm font-bold md:text-base">部分コピー</h2>
+        <p className="text-ink-sub mb-1.5 text-[11px] md:mt-1 md:mb-3 md:text-sm">
           文章をタップして選ぶと、まとめてコピーできます。
         </p>
-        <ul className="flex flex-col gap-2 md:gap-3">
+        <ul className="flex flex-col gap-1.5 md:gap-3">
           {blocks.map((block, index) => {
             const active = selected.has(index);
             return (
               <li
                 key={block.start}
-                className={`flex items-stretch overflow-hidden rounded-2xl border-2 shadow-sm ${
+                className={`flex items-stretch overflow-hidden rounded-xl border-2 shadow-sm md:rounded-2xl ${
                   active
                     ? "border-ink-sub bg-sub"
                     : "bg-card border-transparent"
@@ -109,11 +109,11 @@ export function TemplateDetail({ template, categoryName }: Props) {
                   type="button"
                   aria-pressed={active}
                   onClick={() => toggle(index)}
-                  className="flex min-w-0 flex-1 items-start gap-2.5 px-3 py-2.5 text-left text-[15px] leading-relaxed md:gap-3 md:p-4 md:text-base"
+                  className="flex min-w-0 flex-1 items-start gap-2 px-2.5 py-2 text-left text-[13px] leading-normal md:gap-3 md:p-4 md:text-base md:leading-relaxed"
                 >
                   <span
                     aria-hidden="true"
-                    className={`mt-1 flex size-5 shrink-0 items-center justify-center rounded border-2 text-xs font-bold ${
+                    className={`mt-0.5 flex size-4 md:mt-1 md:size-5 shrink-0 items-center justify-center rounded border-2 text-xs font-bold ${
                       active
                         ? "border-ink-sub bg-ink-sub text-white"
                         : "border-line"
@@ -129,7 +129,7 @@ export function TemplateDetail({ template, categoryName }: Props) {
                   type="button"
                   aria-label={`${index + 1}番目の文章をコピー`}
                   onClick={() => copy(block.text, "コピーしました")}
-                  className="text-ink-sub border-sub shrink-0 border-l px-3 text-sm font-bold md:px-4"
+                  className="text-ink-sub border-sub shrink-0 border-l px-2.5 text-xs font-bold md:px-4 md:text-sm"
                 >
                   コピー
                 </button>
@@ -140,7 +140,7 @@ export function TemplateDetail({ template, categoryName }: Props) {
       </section>
 
       {selected.size > 0 && (
-        <div className="bg-card border-sub sticky bottom-[calc(var(--nav-height)+env(safe-area-inset-bottom)+0.5rem)] z-30 flex flex-col gap-2 rounded-2xl border p-2.5 shadow-lg md:bottom-4 md:gap-3 md:p-3">
+        <div className="bg-card border-sub sticky bottom-[calc(var(--nav-height)+env(safe-area-inset-bottom)+0.5rem)] z-30 flex flex-col gap-1.5 rounded-xl border p-2 shadow-lg md:bottom-4 md:gap-3 md:rounded-2xl md:p-3">
           <FilledPreview
             label="コピーされる文章"
             text={selectedText}
@@ -171,7 +171,7 @@ export function TemplateDetail({ template, categoryName }: Props) {
         </div>
       )}
 
-      <div className="mt-1 flex gap-2 md:mt-2 md:gap-3">
+      <div className="flex gap-2 md:mt-2 md:gap-3">
         <Link
           href={`/templates/${id}/edit`}
           className={`${buttonStyles.secondary} flex-1`}

@@ -25,21 +25,21 @@ export function BlockEditor({ body, breaks, onChange }: Props) {
 
   return (
     <div>
-      <div className="mb-2 flex min-h-11 items-center justify-between gap-3">
-        <p role="status" className="text-ink-sub text-sm">
+      <div className="mb-1 flex min-h-10 items-center justify-between gap-3 md:mb-2 md:min-h-11">
+        <p role="status" className="text-ink-sub text-xs md:text-sm">
           {breaks ? "手動で区切っています。" : "空行で自動的に区切っています。"}
         </p>
         {breaks && (
           <button
             type="button"
             onClick={() => onChange(null)}
-            className="text-ink-sub min-h-11 shrink-0 text-sm font-bold underline"
+            className="text-ink-sub min-h-10 shrink-0 text-xs font-bold underline md:min-h-11 md:text-sm"
           >
             自動に戻す
           </button>
         )}
       </div>
-      <ol className="border-line rounded-xl border p-3 text-sm">
+      <ol className="border-line rounded-xl border px-2.5 py-2 text-[13px] md:p-3 md:text-sm">
         {lines.map(({ text, index }, order) => {
           const divided = current.includes(index);
           return (

@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "カテゴリー管理" };
 export default function CategoriesPage() {
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="text-lg font-bold md:text-xl">カテゴリー管理</h1>
+      <h1 className="text-base font-bold md:text-xl">カテゴリー管理</h1>
       <p className="text-ink-sub mt-1 mb-4 text-sm">
         2階層まで作れます。カテゴリーを削除しても、定型文は残ります。
       </p>

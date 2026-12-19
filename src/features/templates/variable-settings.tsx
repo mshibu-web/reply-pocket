@@ -27,20 +27,20 @@ export function VariableSettings({
     .find((item) => item !== null);
 
   return (
-    <div className="flex flex-col gap-3">
-      <label className="flex min-h-11 cursor-pointer items-start gap-3">
+    <div className="flex flex-col gap-2 md:gap-3">
+      <label className="flex min-h-10 cursor-pointer items-start gap-2 md:min-h-11 md:gap-3">
         <input
           type="checkbox"
           checked={enabled}
           onChange={(event) => onEnabledChange(event.target.checked)}
           aria-label="名前や金額を差し替えて使う"
-          className="accent-ink-sub mt-0.5 size-5 shrink-0"
+          className="accent-ink-sub mt-0.5 size-4 shrink-0 md:size-5"
         />
         <span>
-          <span className="block text-sm font-medium md:text-base">
+          <span className="block text-xs font-bold md:text-base md:font-medium">
             名前や金額を差し替えて使う
           </span>
-          <span className="text-ink-sub text-xs md:text-sm">
+          <span className="text-ink-sub text-[11px] md:text-sm">
             相手ごとに変わる部分だけを入力して、同じ文章を使い回せます。
           </span>
         </span>
@@ -48,23 +48,23 @@ export function VariableSettings({
       {enabled && (
         <>
           <div>
-            <p className="text-sm">
+            <p className="text-xs md:text-sm">
               ボタンを押すと、本文のカーソルの位置に項目が入ります。実際の名前や金額は、コピーするときに入力します。
             </p>
-            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="mt-1.5 grid grid-cols-4 gap-1.5 md:mt-2 md:gap-2">
               {COMMON_VARIABLES.map(({ name, insert }) => (
                 <button
                   key={name}
                   type="button"
                   aria-label={`${name}を本文に入れる`}
                   onClick={() => onInsert(insert)}
-                  className="border-line bg-card hover:bg-page min-h-11 rounded-xl border px-2 text-sm font-bold"
+                  className="border-line bg-card hover:bg-page min-h-10 rounded-lg border px-1 text-xs font-bold whitespace-nowrap md:min-h-11 md:rounded-xl md:px-2 md:text-sm"
                 >
                   ＋ {name}
                 </button>
               ))}
             </div>
-            <p className="text-ink-sub mt-2 text-sm">
+            <p className="text-ink-sub mt-1.5 text-[11px] md:mt-2 md:text-sm">
               {honorific
                 ? `「${honorific}」は本文の一部です。別の敬称に変えたり、消したりできます。`
                 : "ほかの項目は、本文に{住所}のように書くと使えます。"}

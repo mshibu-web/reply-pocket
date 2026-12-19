@@ -7,8 +7,11 @@ import type { Template } from "./queries";
 
 export function FavoriteButton({
   template: { id, title, isFavorite },
+  compact = false,
 }: {
   template: Pick<Template, "id" | "title" | "isFavorite">;
+  /** 一覧用。見た目を小さくし、押せる範囲は縦44pxを保つ。 */
+  compact?: boolean;
 }) {
   const [shown, setShown] = useOptimistic(isFavorite);
   const [pending, startTransition] = useTransition();
@@ -33,13 +36,15 @@ export function FavoriteButton({
       aria-label={`「${title}」をお気に入りにする`}
       onClick={handleClick}
       disabled={pending}
-      className="text-ink-sub flex size-11 shrink-0 items-center justify-center rounded-full"
+      className={`text-ink-sub flex shrink-0 items-center justify-center rounded-full ${
+        compact ? "h-11 w-8" : "size-11"
+      }`}
     >
       <svg
         viewBox="0 0 24 24"
         aria-hidden="true"
         strokeLinejoin="round"
-        className={`size-6 stroke-current stroke-2 ${
+        className={`stroke-current ${compact ? "size-[18px]" : "size-6"} stroke-2 ${
           shown ? "fill-main" : "fill-none"
         }`}
       >

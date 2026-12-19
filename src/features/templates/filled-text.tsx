@@ -53,24 +53,24 @@ export function FilledPreview({
   }, []);
 
   return (
-    <section aria-label={label} className="bg-page rounded-xl px-3 py-2 md:p-3">
+    <section aria-label={label} className="bg-page rounded-lg px-2.5 py-1.5 md:rounded-xl md:p-3">
       <div className="text-ink-sub flex items-baseline justify-between gap-2">
-        <h2 className="text-sm font-bold">{label}</h2>
+        <h2 className="text-[11px] font-bold md:text-sm">{label}</h2>
         {hasMore && (
-          <p className="shrink-0 text-xs">
+          <p className="shrink-0 text-[10px] md:text-xs">
             <span aria-hidden="true">↓ </span>スクロールで続きを表示
           </p>
         )}
       </div>
-      {note && <p className="text-ink-sub text-xs">{note}</p>}
+      {note && <p className="text-ink-sub text-[10px] md:text-xs">{note}</p>}
       <p
         ref={boxRef}
         onScroll={checkMore}
         data-testid="preview-text"
         className={`overflow-y-auto overscroll-contain break-words whitespace-pre-wrap ${
           compact
-            ? "mt-1 max-h-[min(10rem,25dvh)] text-sm"
-            : "mt-1 max-h-60 text-[15px] md:mt-2 md:max-h-72 md:text-base"
+            ? "mt-0.5 max-h-[min(8rem,22dvh)] text-xs md:text-sm"
+            : "mt-0.5 max-h-48 text-[13px] md:mt-2 md:max-h-72 md:text-base"
         }`}
       >
         <span ref={textRef} className="block">
