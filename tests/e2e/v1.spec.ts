@@ -232,6 +232,7 @@ test("戻るボタン：1つ上の画面へ戻り、保存していない変更�
   // 履歴で戻るため、ホームの検索が残る
   await page.getByLabel("キーワードで検索").fill(run);
   await open(page, title);
+  await expect(page).toHaveURL(/\/templates\/[^/]+$/);
   await back.click();
   await expect(page).toHaveURL("/");
   await expect(page.getByLabel("キーワードで検索")).toHaveValue(run);
@@ -239,11 +240,13 @@ test("戻るボタン：1つ上の画面へ戻り、保存していない変更�
   // 変更がなければ、確かめずに戻る
   await open(page, title);
   await page.getByRole("link", { name: "編集" }).click();
+  await expect(field(page, "タイトル")).toBeVisible();
   await back.click();
   await expect(page).toHaveURL(/\/templates\/[^/]+$/);
 
   // 変更があれば確かめ、「編集を続ける」なら内容が残る
   await page.getByRole("link", { name: "編集" }).click();
+  await expect(field(page, "タイトル")).toBeVisible();
   await field(page, "タイトル").fill(`${title} 変更`);
   const dialog = page.getByRole("dialog");
   await back.click();
@@ -268,6 +271,7 @@ test("戻るボタン：1つ上の画面へ戻り、保存していない変更�
 
   // 保存した直後は確かめない。保存後の「戻る」は編集画面ではなくホームへ
   await page.getByRole("link", { name: "編集" }).click();
+  await expect(field(page, "タイトル")).toBeVisible();
   await field(page, "本文").fill("二");
   await page.getByRole("button", { name: "保存する" }).click();
   await expect(page).toHaveURL(/\/templates\/[^/]+$/);
