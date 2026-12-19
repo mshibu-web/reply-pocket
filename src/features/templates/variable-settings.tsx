@@ -2,6 +2,7 @@ import {
   COMMON_VARIABLES,
   extractVariables,
   honorificAfter,
+  isPersonName,
   sampleValues,
 } from "@/domain/variables";
 import { FilledPreview } from "./filled-text";
@@ -12,6 +13,8 @@ type Props = {
   onEnabledChange: (enabled: boolean) => void;
   /** 本文のカーソルの位置に文字を入れる。 */
   onInsert: (text: string) => void;
+  /** 敬称のない名前の後ろに「様」を足す。 */
+  onAddHonorific: (name: string) => void;
 };
 
 /** 登録・編集画面の「名前や金額を差し替えて使う」の設定。 */
@@ -20,11 +23,16 @@ export function VariableSettings({
   enabled,
   onEnabledChange,
   onInsert,
+  onAddHonorific,
 }: Props) {
   const names = extractVariables(body);
   const honorific = names
     .map((name) => honorificAfter(body, name))
     .find((item) => item !== null);
+  // 以前の定型文は「{名前}」だけのことがあるため、押したときだけ敬称を足す（自動では足さない）。
+  const withoutHonorific = names.find(
+    (name) => isPersonName(name) && honorificAfter(body, name) === null,
+  );
 
   return (
     <div className="flex flex-col gap-2 md:gap-3">
@@ -69,6 +77,20 @@ export function VariableSettings({
                 ? `「${honorific}」は本文の一部です。別の敬称に変えたり、消したりできます。`
                 : "ほかの項目は、本文に{住所}のように書くと使えます。"}
             </p>
+            {withoutHonorific && (
+              <div className="bg-page mt-1.5 flex items-center justify-between gap-2 rounded-lg py-0.5 pr-0.5 pl-2.5">
+                <p className="text-ink-sub text-[11px] md:text-sm">
+                  「{withoutHonorific}」の後ろに敬称がありません。
+                </p>
+                <button
+                  type="button"
+                  onClick={() => onAddHonorific(withoutHonorific)}
+                  className="border-line bg-card min-h-9 shrink-0 rounded-lg border px-2.5 text-xs font-bold md:text-sm"
+                >
+                  「様」を付ける
+                </button>
+              </div>
+            )}
           </div>
           {names.length > 0 && (
             <FilledPreview

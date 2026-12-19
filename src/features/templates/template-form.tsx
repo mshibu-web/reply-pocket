@@ -12,9 +12,11 @@ import {
 import { flushSync } from "react-dom";
 import { Field } from "@/components/ui/field";
 import { buttonStyles, cardStyles, inputStyles } from "@/components/ui/styles";
+import { useUnsavedChanges } from "@/components/leave-guard";
 import { useToast } from "@/components/ui/toast";
 import type { Category } from "@/domain/categories";
 import { countCharacters } from "@/domain/text";
+import { addHonorific } from "@/domain/variables";
 import { CategoryOptions } from "@/features/categories/category-options";
 import { SAVE_FAILED } from "@/lib/action-result";
 import { saveTemplate } from "./actions";
@@ -38,11 +40,28 @@ export function TemplateForm({ template, categories }: Props) {
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const bodyTouched = useRef(false);
   const [errors, setErrors] = useState<Errors>({});
+  const [saved, setSaved] = useState(false);
   const [pending, startTransition] = useTransition();
   const router = useRouter();
   const toast = useToast();
   const id = useId();
   const returnTo = template ? (`/templates/${template.id}` as const) : "/";
+
+  const initial = {
+    title: template?.title ?? "",
+    body: template?.body ?? "",
+    categoryId: template?.categoryId ?? "",
+    variablesEnabled: template?.variablesEnabled ?? false,
+    blockBreaks: template?.blockBreaks ?? null,
+  };
+  const dirty =
+    !saved &&
+    (title !== initial.title ||
+      body !== initial.body ||
+      categoryId !== initial.categoryId ||
+      variablesEnabled !== initial.variablesEnabled ||
+      String(blockBreaks) !== String(initial.blockBreaks));
+  useUnsavedChanges(dirty);
 
   function changeBody(next: string) {
     setBody(next);
@@ -80,6 +99,7 @@ export function TemplateForm({ template, categories }: Props) {
           blockBreaks,
         });
         if (result.ok) {
+          setSaved(true);
           if (!template) {
             // 登録後に「戻る」で開いたとき、同じ内容を二重に登録しないようにする。
             setTitle("");
@@ -173,6 +193,7 @@ export function TemplateForm({ template, categories }: Props) {
         enabled={variablesEnabled}
         onEnabledChange={setVariablesEnabled}
         onInsert={insertAtCursor}
+        onAddHonorific={(name) => setBody(addHonorific(body, name))}
       />
       {body.trim() !== "" && (
         <details>

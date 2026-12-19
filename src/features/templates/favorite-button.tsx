@@ -37,7 +37,7 @@ export function FavoriteButton({
       onClick={handleClick}
       disabled={pending}
       className={`text-ink-sub flex shrink-0 items-center justify-center rounded-full ${
-        compact ? "h-11 w-8" : "size-11"
+        compact ? "h-11 w-[30px]" : "size-11"
       }`}
     >
       <svg

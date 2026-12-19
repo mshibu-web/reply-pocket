@@ -2,10 +2,13 @@ import { describe, expect, test } from "vitest";
 import { categorySchema } from "@/features/categories/schema";
 import { templateSchema } from "@/features/templates/schema";
 import { autoBreaks, joinBlocks, splitBlocks } from "./blocks";
+import { categoryShortName } from "./categories";
+import { parentPath } from "./navigation";
 import { moveItem } from "./order";
 import { STARTERS } from "./starter-templates";
 import { arrangeTemplates } from "./template-view";
 import {
+  addHonorific,
   applyVariables,
   COMMON_VARIABLES,
   extractVariables,
@@ -96,6 +99,38 @@ describe("差し替えの案内", () => {
     expect(honorificAfter("{名前}様、{名前}", "名前")).toBeNull();
     expect(honorificAfter("{名前}様、{名前}さん", "名前")).toBe("様");
   });
+});
+
+describe("敬称をあとから足す", () => {
+  test("敬称のない箇所にだけ「様」を足す", () => {
+    expect(addHonorific("{名前}\nこんにちは", "名前")).toBe("{名前}様\nこんにちは");
+    expect(addHonorific("{名前}さん、{名前}へ｛名前｝", "名前")).toBe(
+      "{名前}さん、{名前}様へ｛名前｝様",
+    );
+  });
+  test("ほかの項目と、すでに敬称がある箇所は変えない", () => {
+    expect(addHonorific("{金額}円 {名前}様", "名前")).toBe("{金額}円 {名前}様");
+  });
+});
+
+test("戻る先は1つ上の画面", () => {
+  expect(parentPath("/")).toBeNull();
+  expect(parentPath("/templates/abc")).toBe("/");
+  expect(parentPath("/templates/abc/edit")).toBe("/templates/abc");
+  expect(parentPath("/templates/new")).toBe("/");
+  expect(parentPath("/categories")).toBe("/settings");
+  expect(parentPath("/settings")).toBe("/");
+  expect(parentPath("/welcome")).toBe("/");
+});
+
+test("一覧のカテゴリーは子の名前だけにする", () => {
+  const categories = [
+    { id: "p", parentId: null, name: "フリマ", sortOrder: 1 },
+    { id: "c", parentId: "p", name: "購入時", sortOrder: 1 },
+  ];
+  expect(categoryShortName(categories, "c")).toBe("購入時");
+  expect(categoryShortName(categories, "p")).toBe("フリマ");
+  expect(categoryShortName(categories, null)).toBeNull();
 });
 
 test("並び替え：端では動かさない", () => {

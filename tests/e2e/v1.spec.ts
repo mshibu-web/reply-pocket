@@ -171,6 +171,134 @@ test("ホームのメニューから編集・複製・削除", async ({ page }) 
   await expect(field(page, "タイトル")).toHaveValue(`${run} 1`);
 });
 
+test("ホームのカード：カテゴリーは左端で同じ幅、ボタンは縦にそろう", async ({
+  page,
+}) => {
+  await create(page, `${run} コピー用`, "一");
+  await create(page, `${run} 入力用`, "{名前}様");
+  await page.getByRole("link", { name: "ホーム" }).click();
+  await page.getByLabel("キーワードで検索").fill(run);
+  // 差し替えをONにしたものは「入力」になる
+  await open(page, `${run} 入力用`);
+  await page.getByRole("link", { name: "編集" }).click();
+  await field(page, TOGGLE).check();
+  await page.getByRole("button", { name: "保存する" }).click();
+  await expect(page).not.toHaveURL(/\/edit$/);
+  await page.getByRole("link", { name: "ホーム" }).click();
+  await page.getByLabel("キーワードで検索").fill(run);
+  // カードの右端・左端からの距離で比べる（PCは2列のため）
+  const layout = await page
+    .getByRole("listitem")
+    .filter({ hasText: run })
+    .filter({ visible: true })
+    .evaluateAll((cards) =>
+      cards.map((card) => {
+        const box = card.getBoundingClientRect();
+        const rect = (selector: string) =>
+          card.querySelector(selector)!.getBoundingClientRect();
+        const star = rect('[aria-label$="をお気に入りにする"]');
+        const pill = rect(
+          '[aria-label$="を全文コピー"] span, [aria-label$="に入力してコピー"] span',
+        );
+        const tag = rect("[title]");
+        return {
+          star: Math.round(box.right - star.left),
+          pill: Math.round(box.right - pill.left),
+          pillWidth: Math.round(pill.width),
+          tag: Math.round(tag.left - box.left),
+          tagWidth: Math.round(tag.width),
+        };
+      }),
+    );
+  expect(layout).toHaveLength(2);
+  expect(layout[0]).toEqual(layout[1]);
+  // 押せる範囲は縦44px
+  for (const name of [/をお気に入りにする$/, /のメニュー$/, /を全文コピー$/]) {
+    const target = await page.getByRole("button", { name }).filter({ visible: true }).first().boundingBox();
+    expect(target!.height).toBeGreaterThanOrEqual(44);
+  }
+});
+
+test("戻るボタン：1つ上の画面へ戻り、保存していない変更は確かめる", async ({
+  page,
+}) => {
+  const title = `${run} 戻る`;
+  const back = page
+    .getByRole("button", { name: "戻る", exact: true })
+    .filter({ visible: true });
+  await create(page, title, "一");
+  await expect(back).toHaveCount(0);
+
+  // 履歴で戻るため、ホームの検索が残る
+  await page.getByLabel("キーワードで検索").fill(run);
+  await open(page, title);
+  await back.click();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByLabel("キーワードで検索")).toHaveValue(run);
+
+  // 変更がなければ、確かめずに戻る
+  await open(page, title);
+  await page.getByRole("link", { name: "編集" }).click();
+  await back.click();
+  await expect(page).toHaveURL(/\/templates\/[^/]+$/);
+
+  // 変更があれば確かめ、「編集を続ける」なら内容が残る
+  await page.getByRole("link", { name: "編集" }).click();
+  await field(page, "タイトル").fill(`${title} 変更`);
+  const dialog = page.getByRole("dialog");
+  await back.click();
+  await expect(dialog).toContainText("保存していない変更があります");
+  await dialog.getByRole("button", { name: "編集を続ける" }).click();
+  await expect(field(page, "タイトル")).toHaveValue(`${title} 変更`);
+  await expect(page).toHaveURL(/\/edit$/);
+
+  // 下のメニューや、アプリ名からの移動でも確かめる
+  await page.getByRole("link", { name: "ホーム" }).click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "編集を続ける" }).click();
+  await page.getByRole("link", { name: "Reply Pocket" }).click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "編集を続ける" }).click();
+
+  // 破棄すると戻り、変更は保存されない
+  await back.click();
+  await dialog.getByRole("button", { name: "破棄して移動" }).click();
+  await expect(page).toHaveURL(/\/templates\/[^/]+$/);
+  await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+
+  // 保存した直後は確かめない。保存後の「戻る」は編集画面ではなくホームへ
+  await page.getByRole("link", { name: "編集" }).click();
+  await field(page, "本文").fill("二");
+  await page.getByRole("button", { name: "保存する" }).click();
+  await expect(page).toHaveURL(/\/templates\/[^/]+$/);
+  await back.click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL("/");
+
+  // URLを直接開いたときも、1つ上の画面へ移る
+  await page.goto("/categories");
+  await back.click();
+  await expect(page).toHaveURL("/settings");
+});
+
+test("以前の定型文の「{名前}」に、ボタンで「様」を付けられる", async ({
+  page,
+}) => {
+  const title = `${run} 敬称なし`;
+  await create(page, title, "{名前}\nこんにちは");
+  await open(page, title);
+  await page.getByRole("link", { name: "編集" }).click();
+  await field(page, TOGGLE).check();
+  // 自動では足さない
+  await expect(field(page, "本文")).toHaveValue("{名前}\nこんにちは");
+  await page.getByRole("button", { name: "「様」を付ける" }).click();
+  await expect(field(page, "本文")).toHaveValue("{名前}様\nこんにちは");
+  await expect(page.getByRole("button", { name: "「様」を付ける" })).toHaveCount(0);
+  await page.getByRole("button", { name: "保存する" }).click();
+  await field(page, "名前").fill("山田");
+  await expect(region(page, "全文のプレビュー")).toContainText("山田様");
+});
+
 test("差し替え項目の追加・完成イメージ・敬称の案内", async ({ page }) => {
   const title = `${run} 差し替え`;
   await page.goto("/templates/new");
@@ -419,7 +547,9 @@ test("用途別の例文を追加できる", async ({ page, context }) => {
     await expect(page.getByTestId("result-count")).toHaveText(
       `${market.templates.length}件`,
     );
-    await expect(page.getByText("フリマ・物販 / 発送時").first()).toBeVisible();
+    await expect(page.getByTitle("フリマ・物販 / 発送時").first()).toHaveText(
+      "発送時",
+    );
   } finally {
     for (const { title } of market.templates) await cleanUp(title, "B");
     await page.goto("/categories");

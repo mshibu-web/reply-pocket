@@ -58,6 +58,18 @@ export function sampleOf(name: string): string | undefined {
   return COMMON_VARIABLES.find((item) => item.name === name)?.sample;
 }
 
+/** 敬称が必要そうな項目（人の名前）。 */
+export const isPersonName = (name: string) => /名前|氏名|宛名/.test(name);
+
+/** 敬称のない箇所にだけ、項目のすぐ後ろへ敬称を足す。すでに敬称がある箇所は変えない。 */
+export function addHonorific(text: string, name: string, honorific = "様") {
+  return text.replace(PATTERN, (original, rawName: string, offset: number) => {
+    if (rawName.trim() !== name) return original;
+    const after = text.slice(offset + original.length);
+    return HONORIFIC.test(after) ? original : original + honorific;
+  });
+}
+
 // 「様子」のような、敬称ではない言葉は除く。
 const HONORIFIC = /^(様(?!子)|さま|さん|ちゃん|くん|君|殿|先生)/;
 

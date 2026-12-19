@@ -6,10 +6,13 @@ import {
   buttonStyles,
   cardStyles,
   inputStyles,
-  tagStyles,
 } from "@/components/ui/styles";
 import { useToast } from "@/components/ui/toast";
-import { categoryLabel, type Category } from "@/domain/categories";
+import {
+  categoryLabel,
+  categoryShortName,
+  type Category,
+} from "@/domain/categories";
 import { filterTemplates, type CategoryFilter } from "@/domain/search";
 import { arrangeTemplates, type TemplateView } from "@/domain/template-view";
 import { extractVariables } from "@/domain/variables";
@@ -34,6 +37,10 @@ const VIEWS: { value: TemplateView; label: string; empty: string }[] = [
     empty: "最近使った定型文がありません。コピーすると、ここに表示されます。",
   },
 ];
+
+// 入力・コピーのボタンは同じ幅にし、☆と「⋯」の位置がカードごとにずれないようにする。
+const pillStyles =
+  "block w-[3.25rem] rounded-lg border py-1 text-center text-xs font-bold md:w-16 md:text-sm";
 
 type Props = { templates: Template[]; categories: Category[] };
 
@@ -145,24 +152,23 @@ export function TemplateList({ templates, categories }: Props) {
           {visible.map((template) => (
             <li
               key={template.id}
-              className="bg-card relative flex min-w-0 items-center rounded-xl pr-1 pl-3 shadow-sm md:pl-4"
+              className="bg-card relative flex min-w-0 items-center rounded-xl pr-1 pl-2.5 shadow-sm md:pl-3"
             >
-              {/* 1行目：タイトルとカテゴリー、2行目：本文の書き出し。改行はまとめ、入りきらない分は省く。 */}
+              {/* 左端にカテゴリー（幅をそろえる）、右に1行目タイトル・2行目本文の書き出し。改行はまとめ、入りきらない分は省く。 */}
               <Link
                 href={`/templates/${template.id}`}
-                className="min-w-0 flex-1 self-stretch rounded-lg py-2 md:py-3"
+                className="grid min-w-0 flex-1 grid-cols-[3.75rem_minmax(0,1fr)] items-center gap-x-2 self-stretch rounded-lg py-2 md:grid-cols-[4.5rem_minmax(0,1fr)] md:py-3"
               >
-                <div className="flex items-center gap-1.5">
-                  <h2 className="min-w-0 truncate text-sm leading-5 font-bold md:text-[15px]">
-                    {template.title}
-                  </h2>
-                  <span
-                    className={`${tagStyles} max-w-[45%] shrink-0 truncate`}
-                  >
-                    {categoryLabel(categories, template.categoryId) ?? "未分類"}
-                  </span>
-                </div>
-                <p className="text-ink-sub mt-0.5 truncate text-xs leading-4 md:text-[13px]">
+                <span
+                  title={categoryLabel(categories, template.categoryId) ?? "未分類"}
+                  className="bg-sub text-ink-sub truncate rounded-full px-1 text-center text-[10px] leading-4 md:text-xs md:leading-5"
+                >
+                  {categoryShortName(categories, template.categoryId) ?? "未分類"}
+                </span>
+                <h2 className="min-w-0 truncate text-sm leading-5 font-bold md:text-[15px]">
+                  {template.title}
+                </h2>
+                <p className="text-ink-sub col-start-2 mt-0.5 truncate text-xs leading-4 md:text-[13px]">
                   {template.body}
                 </p>
               </Link>
@@ -179,9 +185,9 @@ export function TemplateList({ templates, categories }: Props) {
                 <Link
                   href={`/templates/${template.id}`}
                   aria-label={`「${template.title}」に入力してコピー`}
-                  className="flex min-h-11 shrink-0 items-center pl-1"
+                  className="flex min-h-11 shrink-0 items-center pl-0.5"
                 >
-                  <span className="border-line bg-card rounded-lg border px-2.5 py-1 text-xs font-bold md:text-sm">
+                  <span className={`${pillStyles} border-line bg-card`}>
                     入力
                   </span>
                 </Link>
@@ -196,9 +202,11 @@ export function TemplateList({ templates, categories }: Props) {
                       "全文をコピーしました",
                     )
                   }
-                  className="group flex min-h-11 shrink-0 items-center pl-1"
+                  className="group flex min-h-11 shrink-0 items-center pl-0.5"
                 >
-                  <span className="bg-main rounded-lg border border-transparent px-2.5 py-1 text-xs font-bold group-hover:brightness-95 md:text-sm">
+                  <span
+                    className={`${pillStyles} bg-main border-transparent group-hover:brightness-95`}
+                  >
                     コピー
                   </span>
                 </button>

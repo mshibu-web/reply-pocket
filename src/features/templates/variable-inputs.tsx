@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { inputStyles } from "@/components/ui/styles";
-import { honorificAfter, sampleOf } from "@/domain/variables";
+import { honorificAfter, isPersonName, sampleOf } from "@/domain/variables";
 
 type Props = {
   body: string;
@@ -16,7 +16,7 @@ function hintFor(name: string, value: string, honorific: string | null) {
       ? `「${honorific}」が重なっています。名前だけを入力してください。`
       : `本文に「${honorific}」が入っているので、名前だけで大丈夫です。`;
   }
-  return /名前|氏名|宛名/.test(name)
+  return isPersonName(name)
     ? "「様」などの敬称も一緒に入力してください。"
     : null;
 }

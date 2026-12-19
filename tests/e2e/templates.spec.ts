@@ -153,7 +153,8 @@ test("カテゴリーの追加・絞り込み・削除後の未分類への移�
   await search(page, run);
   await filterBy(parent);
   await expect(count(page)).toHaveText("1件");
-  await expect(page.getByText(`${parent} / ${child}`)).toBeVisible();
+  // 一覧は子の名前だけを出し、親を含む名前は詳細画面と、カテゴリーの欄の title で示す
+  await expect(page.getByTitle(`${parent} / ${child}`)).toHaveText(child);
   await filterBy("未分類");
   await expect(count(page)).toHaveText("0件");
 
