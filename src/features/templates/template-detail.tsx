@@ -95,10 +95,7 @@ export function TemplateDetail({ template, categoryName }: Props) {
       </div>
 
       <section aria-label="部分コピー">
-        <h2 className="text-sm font-bold md:text-base">部分コピー</h2>
-        <p className="text-ink-sub mb-1.5 text-[11px] md:mt-1 md:mb-3 md:text-sm">
-          文章をタップして選ぶと、まとめてコピーできます。
-        </p>
+        <h2 className="mb-1 text-sm font-bold md:mb-2 md:text-base">部分コピー</h2>
         <ul className="flex flex-col gap-1.5 md:gap-3">
           {blocks.map((block, index) => {
             const active = selected.has(index);

@@ -18,8 +18,6 @@ export function VariableInputs({ body, honorific, names, values, onChange }: Pro
   const written = writtenHonorific(body);
   const added = written ?? honorific;
   const items = names.map((name) => ({ name, value: values.get(name) ?? "" }));
-  const missing = items.filter((item) => !item.value);
-  const leftOver = written && missing.some((item) => isPersonName(item.name));
 
   return (
     <section
@@ -59,14 +57,6 @@ export function VariableInputs({ body, honorific, names, values, onChange }: Pro
           </div>
         );
       })}
-      <p role="status" className="text-ink-sub col-span-2 text-[11px] empty:hidden md:text-sm">
-        {missing.length > 0 &&
-          `未入力：${missing.map((item) => item.name).join("、")}（${
-            leftOver
-              ? `このままコピーすると「${written}」だけが残ります`
-              : "空欄のままコピーされます"
-          }）`}
-      </p>
     </section>
   );
 }

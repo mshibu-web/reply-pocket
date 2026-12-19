@@ -91,9 +91,8 @@ test("変数の入力と、変数を反映したコピー", async ({ page }) => 
   await expect(page.getByText("「様」は自動で付きます")).toBeVisible();
   await expect(page.getByText(/敬称も一緒に/)).toHaveCount(0);
   await field(page, "名前").fill("山田");
-  await expect(
-    page.getByText("未入力：金額（空欄のままコピーされます）"),
-  ).toBeVisible();
+  // 未入力の注意文は出さない（プレビューで確かめられるため）
+  await expect(page.getByText(/未入力：/)).toHaveCount(0);
   await expect(page.getByRole("button", { name: /山田様/ })).toBeVisible();
   await page.getByRole("button", { name: "全文コピー", exact: true }).click();
   await expect
@@ -364,7 +363,7 @@ test("差し替え項目の追加・完成イメージ・敬称の案内", async
   const preview = region(page, "全文のプレビュー");
   // 保存した敬称で案内し、未入力なら敬称も付けない
   await expect(page.getByText("「さん」は自動で付きます")).toBeVisible();
-  await expect(page.getByText(/未入力：名前、金額（空欄のままコピーされます）/)).toBeVisible();
+  await expect(page.getByText(/未入力：/)).toHaveCount(0);
   // 入力に敬称があれば重ねない
   await field(page, "名前").fill("佐藤さん");
   await expect(preview).toContainText("佐藤さん\n");
