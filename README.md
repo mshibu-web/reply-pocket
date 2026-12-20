@@ -1,36 +1,104 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Reply Pocket
 
-## Getting Started
+丁寧さはそのままに、返信をもっと手軽に。自分らしい言葉を、ワンタップで。
 
-First, run the development server:
+Reply Pocket は、よく使う定型文・返信文を登録して、**全文・部分・組み合わせ**の3通りでコピーできるWebアプリです。PCとスマートフォンの両方で使えます。
+
+**公開URL：https://reply-pocket-cyan.vercel.app**
+
+<p>
+  <img src="docs/images/mobile-home.png" alt="ホーム画面（スマートフォン）" width="240">
+  <img src="docs/images/mobile-detail.png" alt="定型文の詳細画面。名前と金額を入力すると、プレビューに反映される" width="240">
+  <img src="docs/images/mobile-partial.png" alt="部分コピー。選んだ文章を元の順序でまとめてコピーできる" width="240">
+</p>
+
+## 概要
+
+フリマアプリでの取引や仕事の連絡など、メッセージのやり取りが多い人に向けたアプリです。自分の言葉や絵文字を使って丁寧に返信したいけれど、毎回文章を考えたり、保存した文章を探したり、必要な部分だけを選んでコピーしたりするのは手間がかかります。Reply Pocket は、その手間を減らすために作りました。
+
+- 登録した文章は、絵文字・改行・空行を含めて**登録したときのまま**コピーされます。
+- 空行で区切られた文章は自動でブロックに分かれ、**必要な部分だけ**をコピーできます。
+- 複数のブロックを選ぶと、選んだ順ではなく**元の文章の順序**でつなげてコピーされます。
+
+## 主な機能
+
+| 機能 | 内容 |
+|---|---|
+| 全文コピー | ホーム画面のカードから、ボタン1回で全文をコピー |
+| 部分・組み合わせコピー | 詳細画面で文章のブロックを選び、コピーされる文章をプレビューで確かめてからコピー |
+| 名前や金額の差し替え | `{名前}` `{金額}` のように書いた部分を、使うときに入力して差し替え。名前には「様」などの敬称が自動で付き、敬称は定型文ごとに変えられる |
+| 検索・絞り込み | タイトルと本文をキーワード検索（全角・半角、大文字・小文字を区別しない）。カテゴリー、お気に入り、最近使ったもので絞り込み |
+| カテゴリー | 親・子の2階層。並び替えができ、カテゴリーを削除しても定型文は「未分類」として残る |
+| お気に入り・複製 | よく使う定型文に☆を付ける。似た文章は複製して作れる |
+| 区切りの調整 | 自動で分かれたブロックの区切りを、手動で調整 |
+| 用途別の例文 | 定型文がまだないときに、フリマ・物販などの例文をまとめて追加 |
+| ホーム画面への追加 | PWAに対応。iPhone・Androidのホーム画面に追加して、アプリのように使える |
+| アカウント | メールアドレスとパスワードで登録・ログイン。ログイン中のパスワード変更 |
+
+## スクリーンショット
+
+| ホーム（PC） |
+|---|
+| <img src="docs/images/pc-home.png" alt="ホーム画面（PC）。左にカテゴリー、右に定型文のカードを2列で表示" width="720"> |
+
+| ホーム | 詳細・差し替え | 部分コピー | 登録・編集 |
+|---|---|---|---|
+| <img src="docs/images/mobile-home.png" alt="ホーム画面" width="180"> | <img src="docs/images/mobile-detail.png" alt="詳細画面" width="180"> | <img src="docs/images/mobile-partial.png" alt="部分コピー" width="180"> | <img src="docs/images/mobile-edit.png" alt="登録・編集画面。差し替えの項目と敬称を設定し、完成イメージを確かめられる" width="180"> |
+
+画面の文章は、説明のための見本です。
+
+## 技術スタック
+
+| 分類 | 使用技術 |
+|---|---|
+| フレームワーク | Next.js 16（App Router、Cache Components）、React 19、TypeScript |
+| スタイル | Tailwind CSS v4 |
+| 認証・DB | Supabase（Auth、PostgreSQL、Row Level Security） |
+| 入力の検証 | Zod（画面とサーバーで共通） |
+| コピー | Clipboard API |
+| テスト | Vitest（単体・データ分離）、Playwright（E2E。PC幅とスマホ幅） |
+| ホスティング | Vercel（東京リージョン） |
+| 開発 | Git・GitHub、Claude Code |
+
+## 設計のポイント
+
+- **利用者ごとのデータ分離**：画面での絞り込みに頼らず、SupabaseのRow Level Securityで、本人の行だけを読み書きできるようにしています。ブラウザからDBへは直接通信せず、サーバーで本人確認と入力の検証を行います。secret key（service_role）は使いません。
+- **原文の維持**：本文は保存時に改行コードをそろえるだけで、前後の空白や空行も削りません。手動の区切りは本文を加工せず、区切る行の番号だけを別に保存しています。
+- **プレビューとコピーの一致**：差し替えや部分コピーのプレビューは、実際にコピーする文章と同じ処理で作っています。
+- **スマートフォンでの使いやすさ**：一覧は1行のカードにして、1画面に多くの定型文が見えるようにしました。ボタンの見た目は小さくても、押せる範囲は縦44pxを確保しています。入力欄の文字は16pxにして、iPhoneで入力時に画面が拡大されないようにしています。
+- **画面を移るときの配慮**：ログアウト後は前の利用者の画面が残らないよう、ページ全体を読み直します。編集中に画面を移ろうとすると、保存していない変更を破棄してよいかを確かめます。
+
+## 手元で動かす
+
+Node.js 26とSupabaseのプロジェクトが必要です。
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # SupabaseのURLとPublishable keyを記入
+npx supabase link            # 自分のSupabaseプロジェクトにつなぐ
+npx supabase db push         # テーブルとRLSを作成（supabase/migrations）
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| コマンド | 内容 |
+|---|---|
+| `npm run lint` / `npm run typecheck` | Lint、型チェック |
+| `npm test` | 単体テスト |
+| `npm run test:rls` | データ分離のテスト（テスト用アカウント2つを `.env.local` に設定） |
+| `npm run build && npm run test:e2e` | E2Eテスト（本番ビルド） |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 文書
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| ファイル | 内容 |
+|---|---|
+| [REQUIREMENTS.md](REQUIREMENTS.md) | 要件定義書 |
+| [docs/design.md](docs/design.md) | 設計と決定事項 |
+| [docs/test-report.md](docs/test-report.md) | 総合テストの結果 |
+| [docs/devlog.md](docs/devlog.md) | 開発記録（つまずいた点と解決方法） |
+| [TASKS.md](TASKS.md) | 作業の順番と進み具合 |
 
-## Learn More
+## ご利用にあたって
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- 新規登録では確認メールを送りません。メールでのパスワード再設定もないため、パスワードは忘れないようにしてください（ログイン中は設定画面で変更できます）。
+- 無料プランで運用しています。しばらく利用がないとSupabaseが一時停止し、再開するまで使えないことがあります。
+- 個人の学習・ポートフォリオとして開発したアプリです。大切な文章は、ほかの場所にも控えておいてください。
