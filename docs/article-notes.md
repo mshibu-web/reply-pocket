@@ -62,7 +62,7 @@ Next.js 16（App Router、Cache Components）、React 19、TypeScript、Tailwind
 |---|---|---|
 | 1日目（12/17） | 要件定義、初期構築、設計、接続確認、MVPの実装 | （記入） |
 | 2日目（12/18） | V1の機能、GitHub、Vercelへのデプロイ、差し替え機能の改善、スマホ向けの調整 | （記入） |
-| 3日目（12/20） | スマホ実機の確認と修正、総合テスト、README、公開前の検査 | （記入） |
+| 3日目（12/20） | スマホ実機の確認と修正、総合テスト、README、公開前の検査、GitHubの公開 | （記入） |
 
 ## 7. つまずいた点と解決方法
 
@@ -112,4 +112,4 @@ Next.js 16（App Router、Cache Components）、React 19、TypeScript、Tailwind
 ## 10. URL
 
 - 公開URL：https://reply-pocket-cyan.vercel.app
-- GitHub：https://github.com/mshibu-web/reply-pocket（公開後に有効）
+- GitHub：https://github.com/mshibu-web/reply-pocket

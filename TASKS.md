@@ -72,5 +72,5 @@
 - [x] 総合テスト（`docs/test-report.md`）
 - [x] README（概要・機能・スクリーンショット・技術スタック・公開URL）
 - [x] 公開前の検査（全履歴の機密情報・メールアドレス、`REQUIREMENTS.md`のペルソナ欄を一般的な利用者像に書き換え）
-- [ ] GitHubとVercelの公開
+- [x] GitHubとVercelの公開（履歴を書き換え、リポジトリを作り直して公開）
 - [x] 記事用の整理（`docs/article-notes.md`）
