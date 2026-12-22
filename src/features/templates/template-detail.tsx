@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { AppLink, useAppNavigate } from "@/components/app-navigation";
 import { useState, useTransition } from "react";
 import { buttonStyles, cardStyles, tagStyles } from "@/components/ui/styles";
 import { useToast } from "@/components/ui/toast";
@@ -25,7 +24,7 @@ export function TemplateDetail({ template, categoryName }: Props) {
   const [duplicating, startDuplicate] = useTransition();
   const copyTemplate = useCopyTemplate();
   const toast = useToast();
-  const router = useRouter();
+  const go = useAppNavigate();
   const blocks = splitBlocks(body, template.blockBreaks);
   const variables = template.variablesEnabled ? extractVariables(body) : [];
 
@@ -45,7 +44,7 @@ export function TemplateDetail({ template, categoryName }: Props) {
       const newId = await duplicateTemplate(id).catch(() => null);
       if (newId) {
         toast("複製しました");
-        router.push(`/templates/${newId}/edit`);
+        go(`/templates/${newId}/edit`);
       } else {
         toast("複製できませんでした");
       }
@@ -180,12 +179,12 @@ export function TemplateDetail({ template, categoryName }: Props) {
       )}
 
       <div className="flex gap-2 md:mt-2 md:gap-3">
-        <Link
+        <AppLink
           href={`/templates/${id}/edit`}
           className={`${buttonStyles.secondary} flex-1`}
         >
           編集
-        </Link>
+        </AppLink>
         <button
           type="button"
           onClick={handleDuplicate}
@@ -208,7 +207,7 @@ export function TemplateDetail({ template, categoryName }: Props) {
           template={template}
           onDeleted={() => {
             toast("削除しました");
-            router.replace("/");
+            go("/");
           }}
           onClose={() => setDeleting(false)}
         />

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { AppLink } from "@/components/app-navigation";
 import { useDeferredValue, useState } from "react";
 import {
   buttonStyles,
@@ -76,12 +76,12 @@ export function TemplateList({ templates, categories }: Props) {
           よく使う返信文を登録すると、ここからワンタップでコピーできます。
         </p>
         <div className="flex flex-wrap justify-center gap-3">
-          <Link href="/welcome" className={buttonStyles.primary}>
+          <AppLink href="/welcome" className={buttonStyles.primary}>
             例文からはじめる
-          </Link>
-          <Link href="/templates/new" className={buttonStyles.secondary}>
+          </AppLink>
+          <AppLink href="/templates/new" className={buttonStyles.secondary}>
             自分で登録する
-          </Link>
+          </AppLink>
         </div>
       </div>
     );
@@ -155,7 +155,7 @@ export function TemplateList({ templates, categories }: Props) {
               className="bg-card relative flex min-w-0 items-center rounded-xl pr-1 pl-2.5 shadow-sm md:pl-3"
             >
               {/* 左端にカテゴリー（幅をそろえる）、右に1行目タイトル・2行目本文の書き出し。改行はまとめ、入りきらない分は省く。 */}
-              <Link
+              <AppLink
                 href={`/templates/${template.id}`}
                 className="grid min-w-0 flex-1 grid-cols-[3.75rem_minmax(0,1fr)] items-center gap-x-2 self-stretch rounded-lg py-2 md:grid-cols-[4.5rem_minmax(0,1fr)] md:py-3"
               >
@@ -171,7 +171,7 @@ export function TemplateList({ templates, categories }: Props) {
                 <p className="text-ink-sub col-start-2 mt-0.5 truncate text-xs leading-4 md:text-[13px]">
                   {template.body}
                 </p>
-              </Link>
+              </AppLink>
               <FavoriteButton template={template} compact />
               <CardMenu
                 template={template}
@@ -182,7 +182,7 @@ export function TemplateList({ templates, categories }: Props) {
               />
               {/* 見た目は小さいボタンにし、押せる範囲は縦44pxにする。 */}
               {needsInput(template) ? (
-                <Link
+                <AppLink
                   href={`/templates/${template.id}`}
                   aria-label={`「${template.title}」に入力してコピー`}
                   className="flex min-h-11 shrink-0 items-center pl-0.5"
@@ -190,7 +190,7 @@ export function TemplateList({ templates, categories }: Props) {
                   <span className={`${pillStyles} border-line bg-card`}>
                     入力
                   </span>
-                </Link>
+                </AppLink>
               ) : (
                 <button
                   type="button"

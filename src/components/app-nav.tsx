@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useGuardedLinkClick } from "./leave-guard";
+import { AppLink } from "./app-navigation";
 
 const ITEMS = [
   { href: "/", label: "ホーム", icon: "M4 11l8-7 8 7v9h-5v-6H9v6H4z" },
@@ -20,7 +19,6 @@ export function AppNav() {
 
 /** スマホは画面の下、PCは上に表示する。 */
 export function NavLinks({ pathname }: { pathname?: string }) {
-  const guard = useGuardedLinkClick();
   return (
     <nav
       aria-label="メイン"
@@ -31,10 +29,9 @@ export function NavLinks({ pathname }: { pathname?: string }) {
           const active = pathname === href;
           return (
             <li key={href} className="flex-1 md:flex-none">
-              <Link
+              <AppLink
                 href={href}
                 aria-current={active ? "page" : undefined}
-                onClick={(event) => guard(event, href)}
                 className={`flex min-h-(--nav-height) flex-col items-center justify-center gap-0 text-[10px] leading-tight md:min-h-11 md:flex-row md:gap-2 md:rounded-xl md:px-4 md:text-sm ${
                   active ? "bg-sub text-ink-sub font-bold" : ""
                 }`}
@@ -49,7 +46,7 @@ export function NavLinks({ pathname }: { pathname?: string }) {
                   <path d={icon} />
                 </svg>
                 {label}
-              </Link>
+              </AppLink>
             </li>
           );
         })}

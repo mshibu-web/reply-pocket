@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { AppNav, NavLinks } from "@/components/app-nav";
+import { NavigationTracker } from "@/components/app-navigation";
 import { BackButton } from "@/components/back-button";
 import { HomeLink } from "@/components/home-link";
 import { LeaveGuardProvider } from "@/components/leave-guard";
@@ -13,6 +14,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       <CopyProvider>
         <LeaveGuardProvider>
         <RefreshOnReturn />
+        <Suspense fallback={null}>
+          <NavigationTracker />
+        </Suspense>
         <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-3 pt-2 pb-1.5 sm:px-6 md:pt-5 md:pb-3">
           {/* 戻るボタンは行を増やさず、アプリ名の左に置く。 */}
           <div className="flex min-w-0 items-center">

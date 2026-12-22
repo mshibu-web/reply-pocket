@@ -285,6 +285,112 @@ test("戻るボタン：1つ上の画面へ戻り、保存していない変更�
   await expect(page).toHaveURL("/settings");
 });
 
+test("端末の戻るボタン：詳細・編集・登録などから1回でホームへ戻る", ({ page }) =>
+  deviceBack(page));
+
+test("端末の戻るボタン：Navigation APIのないブラウザでも同じ", async ({
+  page,
+}) => {
+  // 古いSafariなどを想定し、Navigation APIを使えなくする
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "navigation", { value: undefined });
+  });
+  await deviceBack(page);
+});
+
+async function deviceBack(page: Page) {
+  const title = `${run} 端末の戻る`;
+  const home = async () => {
+    await expect(page).toHaveURL("/");
+    await expect(page.getByLabel("キーワードで検索")).toBeVisible();
+  };
+  await create(page, title, "一\n\n二");
+  const search = page.getByLabel("キーワードで検索");
+  await search.fill(run);
+
+  // 詳細 → 戻る：ホーム（検索の状態が残る）
+  await open(page, title);
+  await expect(page).toHaveURL(/\/templates\/[^/]+$/);
+  await page.goBack();
+  await home();
+  await expect(search).toHaveValue(run);
+
+  // 詳細 → 編集 → 保存 → 詳細 → 戻る：1回でホーム
+  await open(page, title);
+  await page.getByRole("link", { name: "編集" }).click();
+  await expect(field(page, "タイトル")).toBeVisible();
+  await field(page, "本文").fill("一\n\n三");
+  await page.getByRole("button", { name: "保存する" }).click();
+  await expect(page).toHaveURL(/\/templates\/[^/]+$/);
+  await expect(page.getByRole("button", { name: /三/ }).filter({ visible: true })).toBeVisible();
+  await page.goBack();
+  await home();
+  await expect(search).toHaveValue(run);
+
+  // 編集 → 戻る（変更なし）：確認なしでホーム
+  await open(page, title);
+  await page.getByRole("link", { name: "編集" }).click();
+  await expect(field(page, "タイトル")).toBeVisible();
+  await page.goBack();
+  await home();
+
+  // 編集中（未保存）→ 戻る：確認を出し、続けるなら内容が残る
+  const dialog = page.getByRole("dialog");
+  await open(page, title);
+  await page.getByRole("link", { name: "編集" }).click();
+  await field(page, "タイトル").fill(`${title} 変更`);
+  await page.goBack();
+  await expect(dialog).toContainText("保存していない変更があります");
+  await dialog.getByRole("button", { name: "編集を続ける" }).click();
+  await expect(page).toHaveURL(/\/edit$/);
+  await expect(field(page, "タイトル")).toHaveValue(`${title} 変更`);
+  // もう一度戻ると、再び確かめる。破棄するとホームへ戻り、変更は保存されない
+  await page.goBack();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "破棄して移動" }).click();
+  await home();
+  await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `${title} 変更` })).toHaveCount(0);
+
+  // 編集中に保存すれば、確認は出ず、戻るとホーム
+  await open(page, title);
+  await page.getByRole("link", { name: "編集" }).click();
+  await field(page, "タイトル").fill(`${title}2`);
+  await page.getByRole("button", { name: "保存する" }).click();
+  await expect(page.getByRole("heading", { name: `${title}2`, exact: true }).filter({ visible: true })).toBeVisible();
+  await page.goBack();
+  await expect(dialog).toHaveCount(0);
+  await home();
+  // ホームに戻ったら、最新の内容（変更後のタイトル）を表示する
+  await expect(page.getByRole("heading", { name: `${title}2`, exact: true })).toBeVisible();
+
+  // 下のメニューの「新規登録」→ 戻る：ホーム。登録すると一覧に出る
+  await page.getByRole("link", { name: "新規登録" }).click();
+  await expect(field(page, "タイトル")).toBeVisible();
+  await page.goBack();
+  await home();
+  await page.getByRole("link", { name: "新規登録" }).click();
+  await field(page, "タイトル").fill(`${run} 追加`);
+  await field(page, "本文").fill("追加");
+  await page.getByRole("button", { name: "保存する" }).click();
+  await home();
+  await expect(page.getByRole("heading", { name: `${run} 追加` })).toBeVisible();
+
+  // 設定 → カテゴリー → 戻る：ホーム
+  await page.getByRole("link", { name: "設定" }).click();
+  await page.getByRole("link", { name: "カテゴリーを管理する" }).click();
+  await expect(page).toHaveURL("/categories");
+  await page.goBack();
+  await home();
+
+  // 詳細から削除すると、ホームに戻り一覧から消える
+  await open(page, `${run} 追加`);
+  await page.getByRole("button", { name: "削除" }).filter({ visible: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "削除する" }).click();
+  await home();
+  await expect(page.getByRole("heading", { name: `${run} 追加` })).toHaveCount(0);
+}
+
 test("以前の「{名前}様」の定型文：様様にならず、編集すると敬称の設定に移る", async ({
   page,
 }) => {

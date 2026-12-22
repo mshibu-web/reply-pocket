@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { AppLink, useAppNavigate } from "@/components/app-navigation";
 import { useState, useTransition } from "react";
 import { buttonStyles, cardStyles } from "@/components/ui/styles";
 import { useToast } from "@/components/ui/toast";
@@ -16,7 +15,7 @@ export function StarterForm({ starters }: Props) {
   const [selected, setSelected] = useState<string[]>([]);
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
-  const router = useRouter();
+  const go = useAppNavigate();
   const toast = useToast();
 
   function handleAdd() {
@@ -27,7 +26,7 @@ export function StarterForm({ starters }: Props) {
         if (result.ok) {
           setSelected([]);
           toast("例文を追加しました");
-          router.push("/");
+          go("/");
         } else {
           setError(result.formError);
         }
@@ -78,9 +77,9 @@ export function StarterForm({ starters }: Props) {
       >
         {pending ? "追加中…" : "選んだ例文を追加する"}
       </button>
-      <Link href="/" className={buttonStyles.secondary}>
+      <AppLink href="/" className={buttonStyles.secondary}>
         ゼロから作成する
-      </Link>
+      </AppLink>
     </div>
   );
 }

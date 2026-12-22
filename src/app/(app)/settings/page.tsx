@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { AppLink } from "@/components/app-navigation";
 import { Suspense } from "react";
 import { FreshOnNavigate } from "@/components/fresh-on-navigate";
 import { Loading } from "@/components/loading";
@@ -16,15 +16,15 @@ export default function SettingsPage() {
       <h1 className="text-base font-bold md:text-xl">設定</h1>
       <section className={cardStyles}>
         <h2 className="mb-3 font-bold">カテゴリー</h2>
-        <Link href="/categories" className={buttonStyles.secondary}>
+        <AppLink href="/categories" className={buttonStyles.secondary}>
           カテゴリーを管理する
-        </Link>
+        </AppLink>
       </section>
       <section className={cardStyles}>
         <h2 className="mb-3 font-bold">例文</h2>
-        <Link href="/welcome" className={buttonStyles.secondary}>
+        <AppLink href="/welcome" className={buttonStyles.secondary}>
           用途別の例文を追加する
-        </Link>
+        </AppLink>
       </section>
       <section className={cardStyles}>
         <h2 className="mb-3 font-bold">アカウント</h2>

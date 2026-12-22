@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { AppLink } from "@/components/app-navigation";
 import { buttonStyles, cardStyles } from "@/components/ui/styles";
 
 export default function TemplateNotFound() {
@@ -8,9 +8,9 @@ export default function TemplateNotFound() {
       <p className="text-ink-sub mt-2 mb-6 text-sm">
         削除されたか、URLが間違っている可能性があります。
       </p>
-      <Link href="/" className={buttonStyles.primary}>
+      <AppLink href="/" className={buttonStyles.primary}>
         ホームに戻る
-      </Link>
+      </AppLink>
     </div>
   );
 }

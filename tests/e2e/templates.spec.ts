@@ -50,12 +50,10 @@ test("登録 → 検索 → 3種類のコピー → 編集 → 削除", async ({
   await page.getByRole("button", { name: "保存する" }).click();
   await expect(page).toHaveURL("/");
 
-  // 登録後に「戻る」で開いても、登録した内容は残っていない
+  // 登録後に「戻る」を押しても、登録画面には戻らない（履歴に残さない）
   await page.goBack();
-  await expect(page).toHaveURL("/templates/new");
-  await expect(field(page, "タイトル")).toHaveValue("");
-  await expect(field(page, "本文")).toHaveValue("");
-  await page.getByRole("link", { name: "ホーム" }).click();
+  await expect(page).not.toHaveURL(/\/templates\/new/);
+  await page.goto("/");
 
   // 検索（全角・半角を区別しない）
   await search(page, `${run.replace("E2E", "ｅ２ｅ")}　ﾊｯｿｳ`);

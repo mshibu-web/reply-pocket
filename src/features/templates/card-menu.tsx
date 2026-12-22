@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { AppLink } from "@/components/app-navigation";
 import { useId, useRef, useState } from "react";
 import type { Template } from "./queries";
 
@@ -83,13 +83,13 @@ export function CardMenu({
             className="bg-card border-sub absolute top-full right-0 z-50 w-36 overflow-hidden rounded-xl border py-1 shadow-lg"
           >
             <li>
-              <Link
+              <AppLink
                 href={`/templates/${id}/edit`}
                 onClick={() => setOpen(false)}
                 className={itemStyles}
               >
                 編集
-              </Link>
+              </AppLink>
             </li>
             <li>
               <button

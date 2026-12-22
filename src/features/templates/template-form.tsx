@@ -1,7 +1,5 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   useId,
   useRef,
@@ -12,7 +10,8 @@ import {
 import { flushSync } from "react-dom";
 import { Field } from "@/components/ui/field";
 import { buttonStyles, cardStyles, inputStyles } from "@/components/ui/styles";
-import { useUnsavedChanges } from "@/components/leave-guard";
+import { useAppNavigate, AppLink } from "@/components/app-navigation";
+import { releaseGuard, useUnsavedChanges } from "@/components/leave-guard";
 import { useToast } from "@/components/ui/toast";
 import type { Category } from "@/domain/categories";
 import { countCharacters } from "@/domain/text";
@@ -55,7 +54,7 @@ export function TemplateForm({ template, categories }: Props) {
   const [errors, setErrors] = useState<Errors>({});
   const [saved, setSaved] = useState(false);
   const [pending, startTransition] = useTransition();
-  const router = useRouter();
+  const go = useAppNavigate();
   const toast = useToast();
   const id = useId();
   const returnTo = template ? (`/templates/${template.id}` as const) : "/";
@@ -127,7 +126,9 @@ export function TemplateForm({ template, categories }: Props) {
             setBreaksReset(false);
           }
           toast("保存しました");
-          router.push(returnTo);
+          // 見張りの履歴を外してから移動する（外す前に移ると、履歴の形が崩れる）。
+          await releaseGuard();
+          go(returnTo);
           return;
         }
         setErrors({
@@ -236,9 +237,13 @@ export function TemplateForm({ template, categories }: Props) {
         {errors.form}
       </p>
       <div className="flex gap-2 md:gap-3">
-        <Link href={returnTo} className={`${buttonStyles.secondary} flex-1`}>
+        <AppLink
+          href={returnTo}
+          confirmLeave={false}
+          className={`${buttonStyles.secondary} flex-1`}
+        >
           キャンセル
-        </Link>
+        </AppLink>
         <button
           type="submit"
           disabled={pending}
