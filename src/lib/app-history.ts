@@ -14,7 +14,11 @@ type Router = {
   back: () => void;
 };
 
-type NavigationEntryLike = { url: string | null; index: number };
+type NavigationEntryLike = {
+  url: string | null;
+  index: number;
+  sameDocument: boolean;
+};
 type NavigationLike = {
   currentEntry: NavigationEntryLike | null;
   entries: () => NavigationEntryLike[];
@@ -23,6 +27,7 @@ type NavigationLike = {
 const HOME = "/";
 
 // Navigation APIが使えないブラウザ向けに、すぐ下がホームかどうかを覚えておく。
+// この値はページを読み込むたびに初期化されるため、ページをまたぐ履歴は数に入らない。
 let homeBelowFallback = false;
 let lastPathname: string | null = null;
 
@@ -37,14 +42,18 @@ export function trackPathname(pathname: string): string | null {
   return previous;
 }
 
-/** 履歴で、今の画面のすぐ下がこのアプリのホームか。 */
+/**
+ * 履歴で、今の画面のすぐ下がこのアプリのホームで、ページを読み込み直さずに戻れるか。
+ * URLを直接開いた後などは、下のホームが別の読み込み（ページをまたぐ履歴）になる。そこへ戻ると、
+ * ブラウザが保存していた古いページを表示することがある（本番で、一覧に追加が出なかった）ため、使わない。
+ */
 export function entryBelowIsHome(): boolean {
   const navigation = (window as Window & { navigation?: NavigationLike })
     .navigation;
   const current = navigation?.currentEntry;
   if (navigation && current && typeof navigation.entries === "function") {
     const below = navigation.entries()[current.index - 1];
-    if (!below?.url) return false;
+    if (!below?.url || !below.sameDocument) return false;
     const url = new URL(below.url);
     return url.origin === window.location.origin && url.pathname === HOME;
   }

@@ -6,8 +6,7 @@ import {
   env,
   field,
   loginAs,
-  readClipboard as clipboard,
-} from "./helpers";
+  readClipboard as clipboard, expectNoCrossDocumentBack } from "./helpers";
 
 let run: string;
 
@@ -287,6 +286,32 @@ test("戻るボタン：1つ上の画面へ戻り、保存していない変更�
 
 test("端末の戻るボタン：詳細・編集・登録などから1回でホームへ戻る", ({ page }) =>
   deviceBack(page));
+
+test("URLを直接開いた画面で保存しても、ホームに最新の一覧を表示する", async ({
+  page,
+}) => {
+  // ページを読み込み直して開いた登録画面・編集画面から保存する
+  await page.goto("/templates/new");
+  await field(page, "タイトル").fill(`${run} 直接`);
+  await field(page, "本文").fill("一");
+  await page.getByRole("button", { name: "保存する" }).click();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByRole("heading", { name: `${run} 直接` })).toBeVisible();
+  await expectNoCrossDocumentBack(page);
+  await open(page, `${run} 直接`);
+  await page.getByRole("link", { name: "編集" }).click();
+  await expect(field(page, "タイトル")).toBeVisible();
+  const editUrl = page.url();
+  await page.goto(editUrl);
+  await field(page, "タイトル").fill(`${run} 直接2`);
+  await page.getByRole("button", { name: "戻る", exact: true }).filter({ visible: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "破棄して移動" }).click();
+  await expect(page).toHaveURL(/\/templates\/[^/]+$/);
+  await page.getByRole("button", { name: "戻る", exact: true }).filter({ visible: true }).click();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByRole("heading", { name: `${run} 直接`, exact: true })).toBeVisible();
+  await expectNoCrossDocumentBack(page);
+});
 
 test("端末の戻るボタン：Navigation APIのないブラウザでも同じ", async ({
   page,

@@ -62,3 +62,17 @@ export async function cleanUp(prefix: string, user: "A" | "B" = "A") {
   await client.from("categories").delete().like("name", pattern);
   await client.auth.signOut({ scope: "local" });
 }
+
+/**
+ * 表示中のページが、ページをまたいだ「戻る」（back_forward）で読み込まれていないことを確かめる。
+ * 本番ではブラウザが保存していた古いページが表示され、一覧が更新されなかった。手元のサーバーは
+ * no-store を返すため古いページは再現しないので、その原因（ページをまたいで戻ること）を確かめる。
+ */
+export async function expectNoCrossDocumentBack(page: Page) {
+  const type = await page.evaluate(
+    () =>
+      (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming)
+        .type,
+  );
+  expect(type).not.toBe("back_forward");
+}

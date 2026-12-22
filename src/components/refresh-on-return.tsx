@@ -17,10 +17,16 @@ export function RefreshOnReturn() {
       last = Date.now();
       router.refresh();
     };
+    // ブラウザが保存していたページを、戻る操作で表示したとき（bfcache）。内容が古い可能性がある。
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) router.refresh();
+    };
+    window.addEventListener("pageshow", onPageShow);
     document.addEventListener("visibilitychange", refresh);
     window.addEventListener("focus", refresh);
     window.addEventListener("online", refresh);
     return () => {
+      window.removeEventListener("pageshow", onPageShow);
       document.removeEventListener("visibilitychange", refresh);
       window.removeEventListener("focus", refresh);
       window.removeEventListener("online", refresh);
