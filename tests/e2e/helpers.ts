@@ -41,7 +41,8 @@ export const readClipboard = async (page: Page) =>
   );
 
 /** 名前が prefix で始まるテストデータだけを、本人の権限で削除する。 */
-export async function cleanUp(prefix: string, user: "A" | "B" = "A") {
+/** テスト用ユーザーとしてログインした、DBへの接続を返す（後始末や、見本データの登録に使う）。 */
+export async function signedInClient(user: "A" | "B") {
   const client = createClient(
     env("NEXT_PUBLIC_SUPABASE_URL"),
     env("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"),
@@ -51,7 +52,12 @@ export async function cleanUp(prefix: string, user: "A" | "B" = "A") {
     email: env(`TEST_USER_${user}_EMAIL`),
     password: env(`TEST_USER_${user}_PASSWORD`),
   });
-  if (error) throw new Error(`後始末のログインに失敗：${error.code}`);
+  if (error) throw new Error(`テスト用ユーザーのログインに失敗：${error.code}`);
+  return client;
+}
+
+export async function cleanUp(prefix: string, user: "A" | "B" = "A") {
+  const client = await signedInClient(user);
   const pattern = `${prefix}%`;
   await client.from("templates").delete().like("title", pattern);
   await client

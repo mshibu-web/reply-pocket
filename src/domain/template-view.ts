@@ -5,7 +5,7 @@ type Usable = { isFavorite: boolean; lastUsedAt: string | null };
 
 const RECENT_LIMIT = 20;
 
-/** 表示に合わせて選び、並べる。元の並び（更新の新しい順）は、同じ条件の中で維持する。 */
+/** 表示に合わせて選び、並べる。すべて・お気に入りは、元の並び（利用者が並べた順番）のまま。 */
 export function arrangeTemplates<T extends Usable>(
   templates: T[],
   view: TemplateView,
@@ -17,8 +17,6 @@ export function arrangeTemplates<T extends Usable>(
       .sort((a, b) => Date.parse(b.lastUsedAt!) - Date.parse(a.lastUsedAt!))
       .slice(0, RECENT_LIMIT);
   }
-  // すべての表示では、お気に入りを先に出す。
-  return [...templates].sort(
-    (a, b) => Number(b.isFavorite) - Number(a.isFavorite),
-  );
+  // お気に入りも先に寄せず、並べた順番どおりに出す。
+  return [...templates];
 }

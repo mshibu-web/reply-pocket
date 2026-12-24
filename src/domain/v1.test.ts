@@ -4,7 +4,7 @@ import { templateSchema } from "@/features/templates/schema";
 import { autoBreaks, joinBlocks, splitBlocks } from "./blocks";
 import { categoryShortName } from "./categories";
 import { parentPath } from "./navigation";
-import { moveItem } from "./order";
+import { moveItem, moveWithin } from "./order";
 import { STARTERS } from "./starter-templates";
 import { arrangeTemplates } from "./template-view";
 import {
@@ -169,7 +169,32 @@ test("並び替え：端では動かさない", () => {
   expect(moveItem(["a", "b"], -1, 1)).toBeNull();
 });
 
-test("お気に入りを先に、最近使ったものは使った順に並べる", () => {
+describe("並び替え（表示中の一覧の中で動かす）", () => {
+  const all = ["a", "b", "c", "d", "e"];
+  test("絞り込みなし：上へ・下へ・先頭・末尾", () => {
+    expect(moveWithin(all, all, "c", 0)).toEqual(["c", "a", "b", "d", "e"]);
+    expect(moveWithin(all, all, "a", 4)).toEqual(["b", "c", "d", "e", "a"]);
+    expect(moveWithin(all, all, "b", 3)).toEqual(["a", "c", "d", "b", "e"]);
+    expect(moveWithin(all, all, "d", 1)).toEqual(["a", "d", "b", "c", "e"]);
+  });
+  test("絞り込み中：隠れているものどうしの順番は変えない", () => {
+    const visible = ["b", "d", "e"];
+    // eを先頭へ：次に見えているbの直前
+    expect(moveWithin(all, visible, "e", 0)).toEqual(["a", "e", "b", "c", "d"]);
+    // bを末尾へ：直前に見えているeの直後
+    expect(moveWithin(all, visible, "b", 2)).toEqual(["a", "c", "d", "e", "b"]);
+    // bを真ん中へ：次に見えているeの直前（隠れたcはbの前に残る）
+    expect(moveWithin(all, visible, "b", 1)).toEqual(["a", "c", "d", "b", "e"]);
+  });
+  test("動かせないときはnull", () => {
+    expect(moveWithin(all, all, "a", 0)).toBeNull();
+    expect(moveWithin(all, all, "z", 0)).toBeNull();
+    expect(moveWithin(all, all, "a", 5)).toBeNull();
+    expect(moveWithin(all, ["a"], "a", -1)).toBeNull();
+  });
+});
+
+test("すべて・お気に入りは並べた順番のまま、最近使ったものは使った順に並べる", () => {
   const items = [
     { id: 1, isFavorite: false, lastUsedAt: "2026-12-01T00:00:00+00:00" },
     { id: 2, isFavorite: true, lastUsedAt: null },
@@ -177,7 +202,7 @@ test("お気に入りを先に、最近使ったものは使った順に並べ�
   ];
   const ids = (view: "all" | "favorite" | "recent") =>
     arrangeTemplates(items, view).map((item) => item.id);
-  expect(ids("all")).toEqual([2, 1, 3]);
+  expect(ids("all")).toEqual([1, 2, 3]);
   expect(ids("favorite")).toEqual([2]);
   expect(ids("recent")).toEqual([3, 1]);
 });

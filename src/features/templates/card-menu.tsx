@@ -10,6 +10,8 @@ type Props = {
   duplicating: boolean;
   onDuplicate: () => void;
   onDelete: () => void;
+  /** 並び替えできる表示のとき。端にあって動かせない向きはundefined。 */
+  move?: { up?: () => void; down?: () => void };
 };
 
 const itemStyles =
@@ -22,6 +24,7 @@ export function CardMenu({
   duplicating,
   onDuplicate,
   onDelete,
+  move,
 }: Props) {
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -101,6 +104,30 @@ export function CardMenu({
                 {duplicating ? "複製中…" : "複製"}
               </button>
             </li>
+            {move && (
+              <>
+                <li>
+                  <button
+                    type="button"
+                    disabled={!move.up}
+                    onClick={() => closeAnd(move.up)}
+                    className={itemStyles}
+                  >
+                    1つ上へ
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    disabled={!move.down}
+                    onClick={() => closeAnd(move.down)}
+                    className={itemStyles}
+                  >
+                    1つ下へ
+                  </button>
+                </li>
+              </>
+            )}
             <li>
               <button
                 type="button"

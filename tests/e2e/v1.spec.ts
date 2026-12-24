@@ -39,17 +39,18 @@ test("お気に入り・最近使った・複製", async ({ page }) => {
   await page.getByLabel("キーワードで検索").fill(run);
   await expect(cards(page)).toHaveText([`${run} 2`, `${run} 1`]);
 
-  // お気に入りは先頭に並び、読み込み直しても残る
+  // お気に入りは残り、並びは変えない（並び替えた順番を保つ）。読み込み直しても残る
   const star = page.getByRole("button", {
     name: `「${run} 1」をお気に入りにする`,
   });
   await star.click();
   await expect(star).toHaveAttribute("aria-pressed", "true");
-  await expect(cards(page)).toHaveText([`${run} 1`, `${run} 2`]);
+  await expect(cards(page)).toHaveText([`${run} 2`, `${run} 1`]);
   await expect(star).toBeEnabled();
   await page.reload();
   await page.getByLabel("キーワードで検索").fill(run);
-  await expect(cards(page)).toHaveText([`${run} 1`, `${run} 2`]);
+  await expect(cards(page)).toHaveText([`${run} 2`, `${run} 1`]);
+  await expect(star).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "お気に入り", exact: true }).click();
   await expect(cards(page)).toHaveText([`${run} 1`]);
 

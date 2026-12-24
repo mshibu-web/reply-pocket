@@ -170,6 +170,22 @@ describe("V1の列と並び替え", () => {
     const denied = await anon.rpc("reorder_categories", { ids: [parentId] });
     expect(denied.error?.code).toBe("42501");
   });
+  // 本人の定型文の並びは変えない（開発者のデータがあるため）。他人と未ログインだけを確かめる。
+  test("他人の定型文の並び順は変えられず、未ログインでは並び替えられない", async () => {
+    const order = () =>
+      a.from("templates").select("sort_order").eq("id", templateId).single();
+    const before = await order();
+    const result = await b.rpc("reorder_templates", { ids: [templateId] });
+    expect(result.error).toBeNull();
+    expect((await order()).data).toEqual(before.data);
+
+    const denied = await anon.rpc("reorder_templates", { ids: [templateId] });
+    expect(denied.error?.code).toBe("42501");
+    const column = await b
+      .from("templates")
+      .insert({ title: run, body: "x", sort_order: 1 });
+    expect(column.error?.code).toBe("42501");
+  });
 });
 
 test("本人でも、所有者は変更できない", async () => {

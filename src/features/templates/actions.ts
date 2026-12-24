@@ -150,3 +150,22 @@ export async function duplicateTemplate(id: string): Promise<string | null> {
   revalidatePath("/", "layout");
   return data.id;
 }
+
+/** 定型文を、渡した順番に並べる。 */
+export async function reorderTemplates(ids: string[]): Promise<ActionResult> {
+  await requireUser();
+  const parsed = z.array(z.uuid()).min(1).max(10_000).safeParse(ids);
+  if (!parsed.success || new Set(parsed.data).size !== parsed.data.length) {
+    return { ok: false, formError: SAVE_FAILED };
+  }
+  const supabase = await createSessionClient();
+  const { error } = await supabase.rpc("reorder_templates", {
+    ids: parsed.data,
+  });
+  if (error) {
+    console.error("reorderTemplates:", error.code);
+    return { ok: false, formError: SAVE_FAILED };
+  }
+  revalidatePath("/", "layout");
+  return { ok: true };
+}

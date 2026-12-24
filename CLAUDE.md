@@ -59,6 +59,7 @@ npm run check:connection                 # 環境変数・DNS・HTTPSの確認�
 - 画面の文言では「変数」を使わず「差し替え」と書く。敬称は定型文ごとの設定（`honorific`）で、名前の項目に自動で付ける。重複を防ぐ規則は `src/domain/variables.ts` の `fillVariables` にまとめ、プレビューとコピーの両方で使う。
 - `block_breaks` は「新しいブロックが始まる行の番号」。nullは空行での自動分割。本文を変えると行がずれるため、編集画面で自動に戻す。
 - E2Eの後始末（`cleanUp`）は名前の前方一致で削除する。ユーザーAには開発者のデータがあるため、`E2E ` で始まらない名前のデータをAに作らない。
+- 定型文の並び順は `sort_order`（nullが先頭、次に登録の新しい順）。並び替えは全体の順番を `reorder_templates` に送るため、ユーザーAで並び替えると開発者のデータの番号も変わる。並び替えのE2EはユーザーBで行う。
 - 新しいテーブルや列には、RLSに加えて `authenticated` へのGRANTを明示する。ないと権限エラー（42501）になる。
 - マイグレーションは `npx supabase db push --remote --dry-run` で接続先が `reply-pocket` であることを確かめ、承認を得てから適用する。
 

@@ -63,6 +63,7 @@ export type Database = {
           id: string
           is_favorite: boolean
           last_used_at: string | null
+          sort_order: number | null
           title: string
           updated_at: string
           user_id: string
@@ -78,6 +79,7 @@ export type Database = {
           id?: string
           is_favorite?: boolean
           last_used_at?: string | null
+          sort_order?: number | null
           title: string
           updated_at?: string
           user_id?: string
@@ -92,6 +94,7 @@ export type Database = {
           id?: string
           is_favorite?: boolean
           last_used_at?: string | null
+          sort_order?: number | null
           title?: string
           updated_at?: string
           user_id?: string
@@ -113,6 +116,7 @@ export type Database = {
     }
     Functions: {
       reorder_categories: { Args: { ids: string[] }; Returns: undefined }
+      reorder_templates: { Args: { ids: string[] }; Returns: undefined }
     }
     Enums: {
       [_ in never]: never

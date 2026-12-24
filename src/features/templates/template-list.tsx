@@ -1,7 +1,13 @@
 "use client";
 
 import { AppLink } from "@/components/app-navigation";
-import { useDeferredValue, useState } from "react";
+import {
+  useDeferredValue,
+  useOptimistic,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import {
   buttonStyles,
   cardStyles,
@@ -13,15 +19,17 @@ import {
   categoryShortName,
   type Category,
 } from "@/domain/categories";
+import { moveWithin } from "@/domain/order";
 import { filterTemplates, type CategoryFilter } from "@/domain/search";
 import { arrangeTemplates, type TemplateView } from "@/domain/template-view";
 import { extractVariables } from "@/domain/variables";
-import { duplicateTemplate } from "./actions";
+import { duplicateTemplate, reorderTemplates } from "./actions";
 import { CardMenu } from "./card-menu";
 import { CategorySelect, CategorySidebar } from "./category-filter";
 import { DeleteTemplateDialog } from "./delete-template-dialog";
 import { FavoriteButton } from "./favorite-button";
 import type { Template } from "./queries";
+import { SortableCard, SortableList } from "./sortable-list";
 import { useCopyTemplate } from "./use-copy-template";
 
 const VIEWS: { value: TemplateView; label: string; empty: string }[] = [
@@ -48,6 +56,14 @@ type Props = { templates: Template[]; categories: Category[] };
 const needsInput = ({ variablesEnabled, body }: Template) =>
   variablesEnabled && extractVariables(body).length > 0;
 
+/** ids の順番に並べる。ids にないもの（保存中に増えたもの）は先頭に置く。 */
+function applyOrder(templates: Template[], ids: string[]): Template[] {
+  const rank = new Map(ids.map((id, index) => [id, index]));
+  return [...templates].sort(
+    (a, b) => (rank.get(a.id) ?? -1) - (rank.get(b.id) ?? -1),
+  );
+}
+
 export function TemplateList({ templates, categories }: Props) {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<CategoryFilter>("all");
@@ -57,6 +73,26 @@ export function TemplateList({ templates, categories }: Props) {
   const copyTemplate = useCopyTemplate();
   const toast = useToast();
   const deferredQuery = useDeferredValue(query);
+  // 並び替えはすぐ画面に反映し、保存が終わる（または失敗する）まで、この並びを表示する。
+  const [ordered, showOrder] = useOptimistic(templates, applyOrder);
+  const [, startTransition] = useTransition();
+  const saving = useRef<Promise<unknown>>(Promise.resolve());
+  const latest = useRef(0);
+
+  /** 並びを保存する。続けて動かしたときは、順に送り、最後の並びだけを保存する。 */
+  function saveOrder(ids: string[]) {
+    const version = ++latest.current;
+    startTransition(async () => {
+      showOrder(ids);
+      const run = saving.current.then(async () => {
+        if (version !== latest.current) return true;
+        const result = await reorderTemplates(ids).catch(() => null);
+        return result?.ok ?? false;
+      });
+      saving.current = run;
+      if (!(await run)) toast("並び替えを保存できませんでした");
+    });
+  }
 
   async function handleDuplicate(id: string) {
     setDuplicatingId(id);
@@ -93,12 +129,24 @@ export function TemplateList({ templates, categories }: Props) {
       ? selected
       : "all";
   const visible = filterTemplates(
-    arrangeTemplates(templates, view),
+    arrangeTemplates(ordered, view),
     categories,
     deferredQuery,
     filter,
   );
   const filterProps = { categories, value: filter, onChange: setSelected };
+  // 並び替えは「すべて」の表示で行う。絞り込み中も、表示中の定型文どうしで動かせる。
+  const sortable = view === "all" && visible.length > 1;
+  const visibleIds = visible.map((item) => item.id);
+  function move(id: string, toIndex: number) {
+    const next = moveWithin(
+      ordered.map((item) => item.id),
+      visibleIds,
+      id,
+      toIndex,
+    );
+    if (next) saveOrder(next);
+  }
 
   return (
     <div className="flex gap-6">
@@ -134,13 +182,19 @@ export function TemplateList({ templates, categories }: Props) {
             ))}
           </div>
         </div>
-        <p
-          role="status"
-          data-testid="result-count"
-          className="text-ink-sub mb-1 text-[11px] md:mb-3 md:text-sm"
-        >
-          {visible.length}件
-        </p>
+        <div className="text-ink-sub mb-1 flex items-baseline justify-between gap-2 text-[11px] md:mb-3 md:text-sm">
+          <p role="status" data-testid="result-count">
+            {visible.length}件
+          </p>
+          {sortable && (
+            <p>
+              <span className="pointer-coarse:hidden">ドラッグで並び替え</span>
+              <span className="hidden pointer-coarse:inline">
+                長押しで並び替え
+              </span>
+            </p>
+          )}
+        </div>
         {visible.length === 0 && (
           <p className={`${cardStyles} text-center`}>
             {query.trim() || filter !== "all"
@@ -149,14 +203,23 @@ export function TemplateList({ templates, categories }: Props) {
           </p>
         )}
         <ul className="grid gap-1.5 md:gap-2 lg:grid-cols-2">
-          {visible.map((template) => (
-            <li
+          <SortableList
+            ids={visibleIds}
+            enabled={sortable}
+            titleOf={(id) => visible.find((item) => item.id === id)?.title ?? ""}
+            onMove={move}
+          >
+          {visible.map((template, index) => (
+            <SortableCard
               key={template.id}
+              id={template.id}
+              enabled={sortable}
               className="bg-card relative flex min-w-0 items-center rounded-xl pr-1 pl-2.5 shadow-sm md:pl-3"
             >
               {/* 左端にカテゴリー（幅をそろえる）、右に1行目タイトル・2行目本文の書き出し。改行はまとめ、入りきらない分は省く。 */}
               <AppLink
                 href={`/templates/${template.id}`}
+                draggable={false}
                 className="grid min-w-0 flex-1 grid-cols-[3.75rem_minmax(0,1fr)] items-center gap-x-2 self-stretch rounded-lg py-2 md:grid-cols-[4.5rem_minmax(0,1fr)] md:py-3"
               >
                 <span
@@ -177,6 +240,17 @@ export function TemplateList({ templates, categories }: Props) {
                 template={template}
                 compact
                 duplicating={duplicatingId === template.id}
+                move={
+                  sortable
+                    ? {
+                        up: index > 0 ? () => move(template.id, index - 1) : undefined,
+                        down:
+                          index < visible.length - 1
+                            ? () => move(template.id, index + 1)
+                            : undefined,
+                      }
+                    : undefined
+                }
                 onDuplicate={() => handleDuplicate(template.id)}
                 onDelete={() => setDeleting(template)}
               />
@@ -185,6 +259,7 @@ export function TemplateList({ templates, categories }: Props) {
                 <AppLink
                   href={`/templates/${template.id}`}
                   aria-label={`「${template.title}」に入力してコピー`}
+                  data-no-drag
                   className="flex min-h-11 shrink-0 items-center pl-0.5"
                 >
                   <span className={`${pillStyles} border-line bg-card`}>
@@ -211,8 +286,9 @@ export function TemplateList({ templates, categories }: Props) {
                   </span>
                 </button>
               )}
-            </li>
+            </SortableCard>
           ))}
+          </SortableList>
         </ul>
       </div>
       {deleting && (

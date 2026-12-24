@@ -49,7 +49,10 @@ const toTemplate = (row: Row): Template => ({
   blockBreaks: row.block_breaks,
 });
 
-/** 本人の定型文を、更新の新しい順にすべて返す。 */
+/**
+ * 本人の定型文を、利用者が並べた順番ですべて返す。
+ * 番号のないもの（並べた後に登録・複製したもの）を先頭にし、その中は登録の新しい順。
+ */
 export const getTemplates = cache(async (): Promise<Template[]> => {
   await requireUser();
   const supabase = await createSessionClient();
@@ -58,7 +61,8 @@ export const getTemplates = cache(async (): Promise<Template[]> => {
     const { data, error } = await supabase
       .from("templates")
       .select(COLUMNS)
-      .order("updated_at", { ascending: false })
+      .order("sort_order", { ascending: true, nullsFirst: true })
+      .order("created_at", { ascending: false })
       .order("id")
       .range(from, from + PAGE_SIZE - 1);
     if (error) throw new Error(`templates: ${error.code}`);
